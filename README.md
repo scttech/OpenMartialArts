@@ -1,7 +1,10 @@
 # Open Martial Arts
 
-A technique video library that a school can make its own. The first target is Brazilian Jiu-Jitsu,
-but nothing in the app is BJJ-specific: categories and their values come from a config file.
+<p align="center">
+  <img src="branding/placeholder-logo.png" alt="Open Martial Arts logo" width="200">
+</p>
+
+A technique video library that a school can make its own. 
 
 ## Set up your school
 
