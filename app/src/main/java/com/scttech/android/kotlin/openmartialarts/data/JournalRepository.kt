@@ -13,4 +13,9 @@ interface JournalRepository {
     val recent: Flow<List<String>>
 
     suspend fun addRecent(video: String)
+
+    /** Name of the location this person trains at, if they've said. */
+    val homeLocation: Flow<String?>
+
+    suspend fun setHomeLocation(name: String?)
 }

@@ -62,4 +62,12 @@ class LocationTest {
         assertEquals(date.plusWeeks(1).atTime(18, 0), monday.nextAfter(date.atTime(18, 0))?.start)
         assertEquals(date.atTime(19, 0), monday.nextAfter(date.minusDays(3).atTime(12, 0))?.endInclusive)
     }
+
+    @Test
+    fun weekCanStartToday() {
+        assertEquals(
+            listOf(DayOfWeek.WEDNESDAY, DayOfWeek.MONDAY),
+            location.week(first = DayOfWeek.TUESDAY).keys.toList(),
+        )
+    }
 }

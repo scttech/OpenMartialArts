@@ -22,11 +22,11 @@ data class Location(
     val programs: List<String>
         get() = schedule.map { it.program }.filter { it.isNotEmpty() }.distinct()
 
-    /** Classes by day from Monday, earliest first. A null [program] means everyone's. */
-    fun week(program: String? = null): Map<DayOfWeek, List<ClassTime>> = schedule
+    /** Classes by day, starting the week at [first], earliest first. A null [program] means everyone's. */
+    fun week(program: String? = null, first: DayOfWeek = DayOfWeek.MONDAY): Map<DayOfWeek, List<ClassTime>> = schedule
         .filter { program == null || it.program == program }
         .mapNotNull { time -> time.dayOfWeek?.let { it to time } }
-        .sortedWith(compareBy({ it.first }, { it.second.startTime }))
+        .sortedWith(compareBy({ Math.floorMod(it.first.value - first.value, DayOfWeek.entries.size) }, { it.second.startTime }))
         .groupBy({ it.first }, { it.second })
 }
 

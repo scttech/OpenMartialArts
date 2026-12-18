@@ -35,6 +35,7 @@ sealed interface LibraryUiState {
         val learned: Set<String> = emptySet(),
         val notes: Map<String, String> = emptyMap(),
         val recent: List<String> = emptyList(),
+        val homeLocation: String? = null,
     ) : LibraryUiState {
         val visible: List<Technique>
             get() = library.techniques.filter {
@@ -74,6 +75,7 @@ class LibraryViewModel(
             .combine(learnedRepository.learned.orElse(emptySet())) { ready, learned -> ready.copy(learned = learned) }
             .combine(journalRepository.notes.orElse(emptyMap())) { ready, notes -> ready.copy(notes = notes) }
             .combine(journalRepository.recent.orElse(emptyList())) { ready, recent -> ready.copy(recent = recent) }
+            .combine(journalRepository.homeLocation.orElse(null)) { ready, home -> ready.copy(homeLocation = home) }
             .collect(::show)
     }
 
@@ -116,6 +118,10 @@ class LibraryViewModel(
 
     fun addRecent(video: String) {
         viewModelScope.launch { journalRepository.addRecent(video) }
+    }
+
+    fun setHomeLocation(name: String?) {
+        viewModelScope.launch { journalRepository.setHomeLocation(name) }
     }
 
     fun toggleFavoritesOnly() = updateFilter { it.copy(favoritesOnly = !it.favoritesOnly) }

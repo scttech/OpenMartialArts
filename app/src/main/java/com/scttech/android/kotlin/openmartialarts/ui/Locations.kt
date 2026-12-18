@@ -2,6 +2,7 @@ package com.scttech.android.kotlin.openmartialarts.ui
 
 import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -38,24 +39,46 @@ import androidx.compose.ui.unit.dp
 import com.scttech.android.kotlin.openmartialarts.R
 import com.scttech.android.kotlin.openmartialarts.model.ClassTime
 import com.scttech.android.kotlin.openmartialarts.model.Location
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.format.TextStyle
 
-/** A school with one location has nothing to choose, so its schedule is shown straight away. */
+/** Which location this person trains at, and how to change it. */
+class HomeSchool(val name: String?, val set: (String?) -> Unit)
+
+/**
+ * Goes straight to a schedule when there's nothing to choose: a school with one location, or a person
+ * who has said which is theirs. The others are a button away.
+ */
 @Composable
-fun LocationList(locations: List<Location>, schoolName: String, onOpen: (Location) -> Unit) {
+fun LocationList(locations: List<Location>, schoolName: String, home: HomeSchool, onOpen: (Location) -> Unit) {
     val only = locations.singleOrNull()
-    if (only != null) {
-        LocationDetails(only, schoolName)
-        return
+    val mine = locations.find { it.name == home.name }
+    var showAll by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = showAll && mine != null) { showAll = false }
+    when {
+        only != null -> LocationDetails(only, schoolName, home = null)
+        mine != null && !showAll -> LocationDetails(mine, schoolName, home) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(mine.name, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                TextButton(onClick = { showAll = true }) { Text(stringResource(R.string.all_locations)) }
+            }
+        }
+
+        else -> AllLocations(locations, home.name, onOpen)
     }
+}
+
+@Composable
+private fun AllLocations(locations: List<Location>, home: String?, onOpen: (Location) -> Unit) {
     LazyColumn(Modifier.fillMaxSize()) {
         items(locations, key = { it.name }) { location ->
             ListItem(
                 onClick = { onOpen(location) },
                 supportingContent = { Text(location.address) },
+                trailingContent = { if (location.name == home) Text(stringResource(R.string.my_school)) },
             ) {
                 Text(location.name)
             }
@@ -64,15 +87,21 @@ fun LocationList(locations: List<Location>, schoolName: String, onOpen: (Locatio
     }
 }
 
+/** [home] is null when there's only one location, so nothing to mark. */
 @Composable
-fun LocationScreen(location: Location, schoolName: String, onBack: () -> Unit) {
+fun LocationScreen(location: Location, schoolName: String, home: HomeSchool?, onBack: () -> Unit) {
     Scaffold(topBar = { BackTopBar(location.name, onBack) }) { padding ->
-        Column(Modifier.padding(padding)) { LocationDetails(location, schoolName) }
+        Column(Modifier.padding(padding)) { LocationDetails(location, schoolName, home) }
     }
 }
 
 @Composable
-private fun LocationDetails(location: Location, schoolName: String) {
+private fun LocationDetails(
+    location: Location,
+    schoolName: String,
+    home: HomeSchool?,
+    header: @Composable () -> Unit = {},
+) {
     var program by rememberSaveable(location.name) { mutableStateOf<String?>(null) }
     Column(
         Modifier
@@ -81,11 +110,23 @@ private fun LocationDetails(location: Location, schoolName: String) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        header()
         ContactLink(location.address) { "geo:0,0?q=" + Uri.encode(it) }
         ContactLink(location.phone) { "tel:" + Uri.encode(it) }
+        home?.let { HomeChip(location.name, it) }
         ProgramFilter(location.programs, program) { program = it }
         Schedule(location, program, schoolName)
     }
+}
+
+@Composable
+private fun HomeChip(location: String, home: HomeSchool) {
+    val isHome = home.name == location
+    FilterChip(
+        selected = isHome,
+        onClick = { home.set(if (isHome) null else location) },
+        label = { Text(stringResource(R.string.my_school)) },
+    )
 }
 
 /** Opens the address in a maps app, or the number in the dialer. */
@@ -127,9 +168,11 @@ private fun Schedule(location: Location, program: String?, schoolName: String) {
     if (location.schedule.isNotEmpty()) {
         Text(stringResource(R.string.calendar_hint), style = MaterialTheme.typography.bodySmall)
     }
-    location.week(program).forEach { (day, times) ->
+    val today = LocalDate.now().dayOfWeek
+    location.week(program, first = today).forEach { (day, times) ->
+        val name = day.getDisplayName(TextStyle.FULL, LocalLocale.current.platformLocale)
         Text(
-            day.getDisplayName(TextStyle.FULL, LocalLocale.current.platformLocale),
+            if (day == today) stringResource(R.string.today_day, name) else name,
             style = MaterialTheme.typography.titleMedium,
         )
         times.forEach { ClassRow(it, schoolName, place) }

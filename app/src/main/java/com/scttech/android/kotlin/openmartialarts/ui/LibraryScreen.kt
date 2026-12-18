@@ -92,6 +92,7 @@ fun LibraryScreen(state: LibraryUiState.Ready, viewModels: AppViewModels, naviga
                     LibraryTab.Locations -> LocationList(
                         state.library.school.locations,
                         state.library.school.schoolName,
+                        HomeSchool(state.homeLocation, viewModels.library::setHomeLocation),
                         navigation.onOpenLocation,
                     )
                 }

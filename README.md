@@ -142,6 +142,9 @@ Only the location's `name` is required. Days are written in English and times in
 opens a map, and tapping the phone number opens the dialer. Tapping a class opens the phone's calendar
 with the next one filled in.
 
+Schedules start with today. With more than one location, a student can mark theirs as **My school**,
+and the tab then opens straight to it.
+
 ## Related techniques
 
 Give a technique `followUps`, the videos of what can come next:

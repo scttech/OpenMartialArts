@@ -16,6 +16,7 @@ private const val NOTE_PREFIX = "note:"
 /** File names can't hold a line break, so one separates them. */
 private val recentKey = stringPreferencesKey("recent")
 private const val SEPARATOR = "\n"
+private val homeKey = stringPreferencesKey("homeLocation")
 
 /** Keeps notes and history on the device. */
 class DataStoreJournalRepository(context: Context) : JournalRepository {
@@ -36,6 +37,12 @@ class DataStoreJournalRepository(context: Context) : JournalRepository {
 
     override suspend fun addRecent(video: String) {
         store.edit { it[recentKey] = it.recentVideos().watched(video).joinToString(SEPARATOR) }
+    }
+
+    override val homeLocation: Flow<String?> = store.data.map { it[homeKey] }
+
+    override suspend fun setHomeLocation(name: String?) {
+        store.edit { if (name == null) it.remove(homeKey) else it[homeKey] = name }
     }
 
     private fun Preferences.recentVideos(): List<String> =

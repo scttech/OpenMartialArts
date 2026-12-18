@@ -121,7 +121,13 @@ private fun LibraryNavigation(state: LibraryUiState.Ready, viewModels: AppViewMo
         composable<LocationRoute> { entry ->
             val name = entry.toRoute<LocationRoute>().name
             state.library.school.locations.find { it.name == name }?.let {
-                LocationScreen(it, state.library.school.schoolName, onBack = dropUnlessResumed { navController.popBackStack() })
+                val home = HomeSchool(state.homeLocation, viewModels.library::setHomeLocation)
+                LocationScreen(
+                    location = it,
+                    schoolName = state.library.school.schoolName,
+                    home = home.takeIf { state.library.school.locations.size > 1 },
+                    onBack = dropUnlessResumed { navController.popBackStack() },
+                )
             }
         }
         composable<TechniqueRoute> { entry ->

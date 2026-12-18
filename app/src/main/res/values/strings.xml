@@ -5,6 +5,9 @@
     <string name="tab_classes">Classes</string>
     <string name="tab_locations">Locations</string>
     <string name="all_programs">All</string>
+    <string name="all_locations">All locations</string>
+    <string name="my_school">My school</string>
+    <string name="today_day">Today · %1$s</string>
     <string name="calendar_hint">Tap a class to add the next one to your calendar.</string>
     <string name="add_to_calendar">Add to calendar</string>
     <string name="event_title">%1$s: %2$s</string>
