@@ -45,6 +45,8 @@ import com.scttech.android.kotlin.openmartialarts.data.CardImage
 import com.scttech.android.kotlin.openmartialarts.data.CardImages
 import com.scttech.android.kotlin.openmartialarts.data.Library
 import com.scttech.android.kotlin.openmartialarts.model.BrowseGroup
+import com.scttech.android.kotlin.openmartialarts.model.ClassPlan
+import com.scttech.android.kotlin.openmartialarts.model.Location
 import com.scttech.android.kotlin.openmartialarts.model.RankTest
 import com.scttech.android.kotlin.openmartialarts.model.Technique
 
@@ -52,6 +54,8 @@ private enum class LibraryTab(@param:StringRes val label: Int, @param:DrawableRe
     Browse(R.string.tab_browse, R.drawable.ic_browse),
     Search(R.string.tab_search, R.drawable.ic_search),
     Tests(R.string.tab_tests, R.drawable.ic_tests),
+    Classes(R.string.tab_classes, R.drawable.ic_classes),
+    Locations(R.string.tab_locations, R.drawable.ic_location),
 }
 
 /** Where tapping something in the library leads. */
@@ -59,6 +63,8 @@ class LibraryNavigationActions(
     val onOpenGroup: (BrowseGroup) -> Unit,
     val onOpenTechnique: (Technique) -> Unit,
     val onOpenTest: (RankTest) -> Unit,
+    val onOpenClass: (ClassPlan) -> Unit,
+    val onOpenLocation: (Location) -> Unit,
 )
 
 @Composable
@@ -82,6 +88,12 @@ fun LibraryScreen(state: LibraryUiState.Ready, viewModels: AppViewModels, naviga
                     LibraryTab.Browse -> BrowseGrid(state, viewModels.cardImages, navigation.onOpenGroup)
                     LibraryTab.Search -> SearchTab(state, viewModels, navigation.onOpenTechnique)
                     LibraryTab.Tests -> TestList(state.library, state.learned, navigation.onOpenTest)
+                    LibraryTab.Classes -> ClassList(state.library, navigation.onOpenClass)
+                    LibraryTab.Locations -> LocationList(
+                        state.library.school.locations,
+                        state.library.school.schoolName,
+                        navigation.onOpenLocation,
+                    )
                 }
             }
         }
@@ -89,9 +101,15 @@ fun LibraryScreen(state: LibraryUiState.Ready, viewModels: AppViewModels, naviga
     TransferDialogs(viewModels.transfer)
 }
 
-/** Tests are optional: a school that defines none gets no tab for them. */
-private fun tabsFor(library: Library): List<LibraryTab> =
-    LibraryTab.entries.filter { it != LibraryTab.Tests || library.school.tests.isNotEmpty() }
+/** Tests, classes and locations are optional: a school that defines none gets no tab for them. */
+private fun tabsFor(library: Library): List<LibraryTab> = LibraryTab.entries.filter { tab ->
+    when (tab) {
+        LibraryTab.Tests -> library.school.tests.isNotEmpty()
+        LibraryTab.Classes -> library.school.classes.isNotEmpty()
+        LibraryTab.Locations -> library.school.locations.isNotEmpty()
+        LibraryTab.Browse, LibraryTab.Search -> true
+    }
+}
 
 @Composable
 private fun TabBar(tabs: List<LibraryTab>, selected: LibraryTab, onSelect: (LibraryTab) -> Unit) {

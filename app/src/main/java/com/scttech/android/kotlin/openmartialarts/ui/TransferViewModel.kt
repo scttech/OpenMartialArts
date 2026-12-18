@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.scttech.android.kotlin.openmartialarts.R
 import com.scttech.android.kotlin.openmartialarts.data.EditsRepository
 import com.scttech.android.kotlin.openmartialarts.data.FavoritesRepository
+import com.scttech.android.kotlin.openmartialarts.data.JournalRepository
 import com.scttech.android.kotlin.openmartialarts.data.LearnedRepository
 import com.scttech.android.kotlin.openmartialarts.data.Library
 import com.scttech.android.kotlin.openmartialarts.data.ParseResult
@@ -34,13 +35,14 @@ sealed interface TransferState {
     data class Message(@param:StringRes val messageId: Int) : TransferState
 }
 
-/** Exporting technique details, favorites, repeat sections and progress to a file and bringing them back. */
+/** Exporting technique details, favorites, repeat sections, progress and notes to a file and bringing them back. */
 class TransferViewModel(
     private val documents: TextDocuments,
     private val edits: EditsRepository,
     private val favorites: FavoritesRepository,
     private val playback: PlaybackSettingsRepository,
     private val learned: LearnedRepository,
+    private val journal: JournalRepository,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow<TransferState>(TransferState.Idle)
     val state: StateFlow<TransferState> = mutableState.asStateFlow()
@@ -50,6 +52,7 @@ class TransferViewModel(
             favorites.favorites.first(),
             playback.sections.first(),
             learned.learned.first(),
+            journal.notes.first(),
         )
         documents.write(uri, exportSchool(library, personal))
         TransferState.Message(R.string.export_done)
@@ -74,10 +77,11 @@ class TransferViewModel(
         }
     }
 
-    /** Adds to what's saved, so a file without favorites, sections or progress doesn't clear any. */
+    /** Adds to what's saved, so a file without favorites, sections, progress or notes doesn't clear any. */
     private suspend fun restore(personal: PersonalData) {
         personal.favorites.forEach { favorites.setFavorite(it, true) }
         personal.learned.forEach { learned.setLearned(it, true) }
+        personal.notes.forEach { (video, note) -> journal.setNote(video, note) }
         personal.sections.forEach { (video, section) -> playback.setSection(video, section) }
     }
 

@@ -1,6 +1,8 @@
 package com.scttech.android.kotlin.openmartialarts.ui
 
 import android.graphics.Color
+import android.view.LayoutInflater
+import android.widget.FrameLayout
 import androidx.annotation.OptIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -22,6 +24,7 @@ import androidx.media3.common.util.RepeatModeUtil
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
+import com.scttech.android.kotlin.openmartialarts.R
 import com.scttech.android.kotlin.openmartialarts.model.Section
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -36,6 +39,9 @@ class PlaybackState(var position: Long = 0L, var playing: Boolean = false, aspec
     /** Null plays the whole video. */
     var section by mutableStateOf<Section?>(null)
 
+    /** Flipped left to right, to see a technique from the other side. */
+    var mirrored by mutableStateOf(false)
+
     /** Width divided by height of the video as it's displayed. */
     var aspectRatio by mutableFloatStateOf(aspect)
 
@@ -49,11 +55,13 @@ class PlaybackState(var position: Long = 0L, var playing: Boolean = false, aspec
                     it.aspectRatio,
                     section?.start?.inWholeMilliseconds ?: NO_SECTION,
                     section?.end?.inWholeMilliseconds ?: NO_SECTION,
+                    it.mirrored,
                 )
             },
             restore = {
                 PlaybackState(it[0] as Long, it[1] as Boolean, it[2] as Float).apply {
                     val start = it[3] as Long
+                    mirrored = it[5] as Boolean
                     if (start != NO_SECTION) section = Section(start.milliseconds, (it[4] as Long).milliseconds)
                 }
             },
@@ -104,7 +112,8 @@ fun VideoPlayer(
 ) {
     AndroidView(
         factory = { context ->
-            PlayerView(context).apply {
+            // A layout, as only XML can ask for the kind of surface that can be flipped.
+            (LayoutInflater.from(context).inflate(R.layout.player_view, FrameLayout(context), false) as PlayerView).apply {
                 setBackgroundColor(Color.BLACK)
                 setShowPreviousButton(false)
                 setShowNextButton(false)
@@ -114,7 +123,10 @@ fun VideoPlayer(
             }
         },
         modifier = modifier,
-        update = { it.player = state.player },
+        update = {
+            it.player = state.player
+            it.videoSurfaceView?.scaleX = if (state.mirrored) -1f else 1f
+        },
         onRelease = { it.player = null },
     )
 }

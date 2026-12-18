@@ -111,6 +111,7 @@ class EditsTest {
         val personal = PersonalData(
             favorites = setOf("b.mp4"),
             learned = setOf("a.mp4"),
+            notes = mapOf("b.mp4" to "Keep the elbow in"),
             sections = mapOf("a.mp4" to SavedSection(Section(1.seconds, 3.seconds), enabled = false)),
         )
 

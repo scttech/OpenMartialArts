@@ -40,6 +40,9 @@ private const val PLACEHOLDER_ASPECT = 16f / 9f
 private const val MAX_INLINE_HEIGHT = 0.75f
 
 class TechniqueActions(
+    val note: String,
+    val onSaveNote: (String) -> Unit,
+    val related: RelatedTechniques,
     val isFavorite: Boolean,
     val onToggleFavorite: () -> Unit,
     val onBack: () -> Unit,
@@ -90,6 +93,7 @@ private fun VideoTechnique(
     } else {
         TechniqueDetails(technique, categories, actions) {
             InlineVideo(playback) { fullScreen = it }
+            StudyControls(playback, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp))
             settings?.let {
                 PlaybackControls(
                     settings = it,
@@ -177,6 +181,8 @@ private fun TechniqueDetails(
                 modifier = Modifier.padding(horizontal = 16.dp),
                 style = MaterialTheme.typography.bodyLarge,
             )
+            RelatedSection(actions.related)
+            MyNotes(actions.note, actions.onSaveNote, Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
         }
     }
 }

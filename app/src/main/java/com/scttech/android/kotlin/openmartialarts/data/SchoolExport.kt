@@ -17,10 +17,11 @@ data class PersonalData(
     val favorites: Set<String> = emptySet(),
     val sections: Map<String, SavedSection> = emptyMap(),
     val learned: Set<String> = emptySet(),
+    val notes: Map<String, String> = emptyMap(),
 )
 
 val School.personalData: PersonalData
-    get() = PersonalData(favorites.toSet(), repeatSections.mapValues { it.value.toSaved() }, learned.toSet())
+    get() = PersonalData(favorites.toSet(), repeatSections.mapValues { it.value.toSaved() }, learned.toSet(), notes)
 
 /** The library as a school.json: usable as a backup, for import, or as the pack's own file. */
 fun exportSchool(library: Library, personal: PersonalData = PersonalData()): String {
@@ -29,6 +30,7 @@ fun exportSchool(library: Library, personal: PersonalData = PersonalData()): Str
         favorites = personal.favorites.sorted(),
         repeatSections = personal.sections.toSortedMap().mapValues { ExportedSection.of(it.value) },
         learned = personal.learned.sorted(),
+        notes = personal.notes.toSortedMap(),
     )
     return exportJson.encodeToString(School.serializer(), school)
 }

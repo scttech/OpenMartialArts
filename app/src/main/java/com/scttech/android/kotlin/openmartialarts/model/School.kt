@@ -16,22 +16,46 @@ data class School(
     val techniques: List<Technique> = emptyList(),
     /** Rank tests, in the order to show them. Without any, the app has no Tests tab. */
     val tests: List<RankTest> = emptyList(),
-    /** Starred videos. Only exported files have these three; they're read by importing. */
+    /** Class plans. Without any, the app has no Classes tab. */
+    val classes: List<ClassPlan> = emptyList(),
+    /** Where the school teaches, and when. Without any, the app has no Locations tab. */
+    val locations: List<Location> = emptyList(),
+    /** Starred videos. Only exported files have these four; they're read by importing. */
     val favorites: List<String> = emptyList(),
     /** Video file name to its repeat section. */
     val repeatSections: Map<String, ExportedSection> = emptyMap(),
     /** Videos checked off as learned. */
     val learned: List<String> = emptyList(),
+    /** Video file name to the person's own notes on it. */
+    val notes: Map<String, String> = emptyMap(),
 )
+
+/** A named list of techniques the school has put together. */
+sealed interface TechniqueSet {
+    val name: String
+
+    /** Video file names, in the order to show them. */
+    val videos: List<String>
+    val description: String
+}
 
 /** What a student has to know for one rank or test. */
 @Serializable
 data class RankTest(
-    val name: String,
-    /** Video file names, in the order to show them. */
-    val videos: List<String>,
-    val description: String = "",
-)
+    override val name: String,
+    override val videos: List<String>,
+    override val description: String = "",
+) : TechniqueSet
+
+/** What one class, or one week of them, covers. */
+@Serializable
+data class ClassPlan(
+    override val name: String,
+    override val videos: List<String>,
+    override val description: String = "",
+    /** When it's taught, as YYYY-MM-DD. */
+    val date: String = "",
+) : TechniqueSet
 
 /** A [SavedSection] as written in a file. */
 @Serializable
@@ -75,6 +99,8 @@ data class Technique(
     val keywords: List<String> = emptyList(),
     /** Category name to the values that apply. */
     val tags: Map<String, List<String>> = emptyMap(),
+    /** Videos of the techniques that can come next. Set in school.json only. */
+    val followUps: List<String> = emptyList(),
 ) {
     /** Adds or removes a tag, keeping values in the category's order. */
     fun toggleTag(category: Category, value: String): Technique {

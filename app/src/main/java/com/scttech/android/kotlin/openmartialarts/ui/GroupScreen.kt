@@ -14,13 +14,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.scttech.android.kotlin.openmartialarts.R
 import com.scttech.android.kotlin.openmartialarts.data.CardImages
-import com.scttech.android.kotlin.openmartialarts.data.Library
+import com.scttech.android.kotlin.openmartialarts.model.GroupKind
 import com.scttech.android.kotlin.openmartialarts.model.Technique
 import com.scttech.android.kotlin.openmartialarts.model.browseCategory
 import com.scttech.android.kotlin.openmartialarts.model.browseGroups
 
 /** Which card was opened. */
-class ShownGroup(val value: String?, val isFavorites: Boolean)
+class ShownGroup(val value: String?, val kind: GroupKind)
 
 /** The techniques behind one card. */
 @Composable
@@ -33,10 +33,10 @@ fun GroupScreen(
 ) {
     val library = state.library
     // Looked up each time, as editing or unstarring a technique can move it off this card.
-    val group = browseGroups(library.school.browseCategory, library.techniques, state.favorites)
-        .find { it.value == shown.value && it.isFavorites == shown.isFavorites }
+    val group = browseGroups(library.school.browseCategory, library.techniques, state.favorites, state.recent)
+        .find { it.value == shown.value && it.kind == shown.kind }
     Scaffold(
-        topBar = { BackTopBar(groupTitle(shown.value, shown.isFavorites), onBack) },
+        topBar = { BackTopBar(groupTitle(shown.value, shown.kind), onBack) },
     ) { padding ->
         Box(Modifier.padding(padding)) {
             TechniqueList(group?.techniques.orEmpty(), library, images, onOpen)

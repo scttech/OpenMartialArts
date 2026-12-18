@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -17,6 +18,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.scttech.android.kotlin.openmartialarts.data.CardImages
 import com.scttech.android.kotlin.openmartialarts.data.Library
+import com.scttech.android.kotlin.openmartialarts.model.GroupKind
 import com.scttech.android.kotlin.openmartialarts.model.browseCategory
 import com.scttech.android.kotlin.openmartialarts.model.nextUncategorized
 import kotlinx.serialization.Serializable
@@ -26,7 +28,7 @@ private data object LibraryRoute
 
 /** A Browse card; see [ShownGroup]. */
 @Serializable
-private data class GroupRoute(val value: String?, val favorites: Boolean)
+private data class GroupRoute(val value: String?, val kind: GroupKind)
 
 /** Techniques are identified by their video, which stays put when they're renamed. */
 @Serializable
@@ -34,6 +36,12 @@ private data class TechniqueRoute(val video: String)
 
 @Serializable
 private data class TestRoute(val name: String)
+
+@Serializable
+private data class ClassRoute(val name: String)
+
+@Serializable
+private data class LocationRoute(val name: String)
 
 @Serializable
 private data class EditRoute(val video: String)
@@ -72,16 +80,18 @@ private fun LibraryNavigation(state: LibraryUiState.Ready, viewModels: AppViewMo
     NavHost(navController, startDestination = LibraryRoute) {
         composable<LibraryRoute> {
             val actions = LibraryNavigationActions(
-                onOpenGroup = { navController.navigate(GroupRoute(it.value, it.isFavorites)) },
+                onOpenGroup = { navController.navigate(GroupRoute(it.value, it.kind)) },
                 onOpenTechnique = { navController.navigate(TechniqueRoute(it.video)) },
                 onOpenTest = { navController.navigate(TestRoute(it.name)) },
+                onOpenClass = { navController.navigate(ClassRoute(it.name)) },
+                onOpenLocation = { navController.navigate(LocationRoute(it.name)) },
             )
             LibraryScreen(state, viewModels, actions)
         }
         composable<GroupRoute> { entry ->
             GroupScreen(
                 state = state,
-                shown = entry.toRoute<GroupRoute>().let { ShownGroup(it.value, it.favorites) },
+                shown = entry.toRoute<GroupRoute>().let { ShownGroup(it.value, it.kind) },
                 images = viewModels.cardImages,
                 onBack = dropUnlessResumed { navController.popBackStack() },
                 onOpen = { navController.navigate(TechniqueRoute(it.video)) },
@@ -98,6 +108,21 @@ private fun LibraryNavigation(state: LibraryUiState.Ready, viewModels: AppViewMo
                     onSetLearned = viewModels.library::setLearned,
                 ),
             )
+        }
+        composable<ClassRoute> { entry ->
+            ClassScreen(
+                library = state.library,
+                name = entry.toRoute<ClassRoute>().name,
+                images = viewModels.cardImages,
+                onBack = dropUnlessResumed { navController.popBackStack() },
+                onOpen = { navController.navigate(TechniqueRoute(it.video)) },
+            )
+        }
+        composable<LocationRoute> { entry ->
+            val name = entry.toRoute<LocationRoute>().name
+            state.library.school.locations.find { it.name == name }?.let {
+                LocationScreen(it, state.library.school.schoolName, onBack = dropUnlessResumed { navController.popBackStack() })
+            }
         }
         composable<TechniqueRoute> { entry ->
             val video = entry.toRoute<TechniqueRoute>().video
@@ -148,7 +173,16 @@ private fun TechniqueDestination(
     val library = state.library
     val technique = library.techniques.find { it.video == video } ?: return
     val isFavorite = video in state.favorites
+    // Only a video counts as watched.
+    LaunchedEffect(video) {
+        if (video in library.availableVideos) viewModels.library.addRecent(video)
+    }
     val actions = TechniqueActions(
+        note = state.notes[video].orEmpty(),
+        onSaveNote = { viewModels.library.setNote(video, it) },
+        related = RelatedTechniques(library.followUps(technique), library.leadingTo(technique)) {
+            navController.navigate(TechniqueRoute(it.video))
+        },
         isFavorite = isFavorite,
         onToggleFavorite = { viewModels.library.setFavorite(video, !isFavorite) },
         onBack = dropUnlessResumed { navController.popBackStack() },

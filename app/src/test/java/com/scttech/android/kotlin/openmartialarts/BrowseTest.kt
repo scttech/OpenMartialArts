@@ -1,14 +1,18 @@
 package com.scttech.android.kotlin.openmartialarts
 
 import com.scttech.android.kotlin.openmartialarts.model.Category
+import com.scttech.android.kotlin.openmartialarts.model.GroupKind
 import com.scttech.android.kotlin.openmartialarts.model.School
 import com.scttech.android.kotlin.openmartialarts.model.Technique
 import com.scttech.android.kotlin.openmartialarts.model.browseCategory
 import com.scttech.android.kotlin.openmartialarts.model.browseGroups
 import com.scttech.android.kotlin.openmartialarts.model.nextUncategorized
+import com.scttech.android.kotlin.openmartialarts.model.stepFrames
+import com.scttech.android.kotlin.openmartialarts.model.watched
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BrowseTest {
@@ -67,7 +71,33 @@ class BrowseTest {
 
         val first = browseGroups(position, techniques, setOf("b")).first()
 
-        assertTrue(first.isFavorites)
+        assertEquals(GroupKind.Favorites, first.kind)
         assertEquals(listOf("b"), first.techniques.map { it.video })
+    }
+
+    @Test
+    fun recentlyWatchedKeepsItsOwnOrder() {
+        val techniques = listOf(technique("a"), technique("b"))
+
+        val group = browseGroups(position, techniques, recent = listOf("b", "gone", "a")).first()
+
+        assertEquals(GroupKind.Recent, group.kind)
+        assertEquals(listOf("b", "a"), group.techniques.map { it.video })
+    }
+
+    @Test
+    fun watchingMovesAVideoToTheFrontAndTheListStaysShort() {
+        assertEquals(listOf("b", "a", "c"), listOf("a", "b", "c").watched("b"))
+        assertEquals(20, List(30) { "$it" }.watched("new").size)
+    }
+
+    @Test
+    fun frameStepsDoNotDrift() {
+        val length = 60.seconds
+        var position = Duration.ZERO
+        repeat(300) { position = stepFrames(position, length, 30f, 1) }
+
+        assertEquals(10.seconds, position)
+        assertEquals(Duration.ZERO, stepFrames(Duration.ZERO, length, 30f, -1))
     }
 }

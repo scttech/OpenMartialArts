@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.scttech.android.kotlin.openmartialarts.R
 import com.scttech.android.kotlin.openmartialarts.data.EditsRepository
 import com.scttech.android.kotlin.openmartialarts.data.FavoritesRepository
+import com.scttech.android.kotlin.openmartialarts.data.JournalRepository
 import com.scttech.android.kotlin.openmartialarts.data.LearnedRepository
 import com.scttech.android.kotlin.openmartialarts.data.Library
 import com.scttech.android.kotlin.openmartialarts.data.LoadResult
@@ -15,6 +16,7 @@ import com.scttech.android.kotlin.openmartialarts.model.Technique
 import com.scttech.android.kotlin.openmartialarts.model.TechniqueFilter
 import java.io.IOException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -31,6 +33,8 @@ sealed interface LibraryUiState {
         val filter: TechniqueFilter = TechniqueFilter(),
         val favorites: Set<String> = emptySet(),
         val learned: Set<String> = emptySet(),
+        val notes: Map<String, String> = emptyMap(),
+        val recent: List<String> = emptyList(),
     ) : LibraryUiState {
         val visible: List<Technique>
             get() = library.techniques.filter {
@@ -44,6 +48,7 @@ class LibraryViewModel(
     private val editsRepository: EditsRepository,
     private val favoritesRepository: FavoritesRepository,
     private val learnedRepository: LearnedRepository,
+    private val journalRepository: JournalRepository,
 ) : ViewModel() {
     private val state = MutableStateFlow<LibraryUiState>(LibraryUiState.Loading)
     val uiState: StateFlow<LibraryUiState> = state.asStateFlow()
@@ -59,23 +64,28 @@ class LibraryViewModel(
 
     private suspend fun showWithEdits(bundled: Library) {
         editsRepository.edits
-            .catch { e ->
-                if (e !is IOException) throw e
+            .onUnreadable { e ->
                 val problem = SchoolProblem(R.string.problem_edits_unreadable, listOf(e.message.orEmpty()))
                 state.value = LibraryUiState.Failed(listOf(problem))
             }
-            .combine(favoritesRepository.favorites.orNone()) { edits, starred -> bundled.withEdits(edits) to starred }
-            .combine(learnedRepository.learned.orNone()) { (library, starred), learned ->
-                LibraryUiState.Ready(library, favorites = starred, learned = learned)
+            .combine(favoritesRepository.favorites.orElse(emptySet())) { edits, starred ->
+                LibraryUiState.Ready(bundled.withEdits(edits), favorites = starred)
             }
+            .combine(learnedRepository.learned.orElse(emptySet())) { ready, learned -> ready.copy(learned = learned) }
+            .combine(journalRepository.notes.orElse(emptyMap())) { ready, notes -> ready.copy(notes = notes) }
+            .combine(journalRepository.recent.orElse(emptyList())) { ready, recent -> ready.copy(recent = recent) }
             .collect(::show)
     }
 
-    /** Losing the stars or checks for a session is better than not opening the library. */
-    private fun Flow<Set<String>>.orNone(): Flow<Set<String>> = catch { e ->
-        if (e !is IOException) throw e
-        emit(emptySet())
-    }
+    /** Losing stars, checks or notes for a session is better than not opening the library. */
+    private fun <T> Flow<T>.orElse(fallback: T): Flow<T> = onUnreadable { emit(fallback) }
+
+    /** Handles a failure to read from storage; anything else is a bug, and is thrown on. */
+    private fun <T> Flow<T>.onUnreadable(handle: suspend FlowCollector<T>.(IOException) -> Unit): Flow<T> =
+        catch { e ->
+            if (e !is IOException) throw e
+            handle(e)
+        }
 
     private fun show(latest: LibraryUiState.Ready) {
         state.update {
@@ -98,6 +108,14 @@ class LibraryViewModel(
 
     fun setLearned(video: String, learned: Boolean) {
         viewModelScope.launch { learnedRepository.setLearned(video, learned) }
+    }
+
+    fun setNote(video: String, note: String) {
+        viewModelScope.launch { journalRepository.setNote(video, note) }
+    }
+
+    fun addRecent(video: String) {
+        viewModelScope.launch { journalRepository.addRecent(video) }
     }
 
     fun toggleFavoritesOnly() = updateFilter { it.copy(favoritesOnly = !it.favoritesOnly) }

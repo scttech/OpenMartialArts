@@ -12,6 +12,7 @@ import com.scttech.android.kotlin.openmartialarts.data.CardImages
 import com.scttech.android.kotlin.openmartialarts.data.ContentTextDocuments
 import com.scttech.android.kotlin.openmartialarts.data.DataStoreEditsRepository
 import com.scttech.android.kotlin.openmartialarts.data.DataStoreFavoritesRepository
+import com.scttech.android.kotlin.openmartialarts.data.DataStoreJournalRepository
 import com.scttech.android.kotlin.openmartialarts.data.DataStoreLearnedRepository
 import com.scttech.android.kotlin.openmartialarts.data.DataStorePlaybackSettingsRepository
 import com.scttech.android.kotlin.openmartialarts.ui.AppViewModels
@@ -29,6 +30,8 @@ class MainActivity : ComponentActivity() {
 
     private val learned by lazy { DataStoreLearnedRepository(applicationContext) }
 
+    private val journal by lazy { DataStoreJournalRepository(applicationContext) }
+
     private val cardImages by lazy { CardImages(applicationContext.assets) }
 
     private val library: LibraryViewModel by viewModels {
@@ -39,6 +42,7 @@ class MainActivity : ComponentActivity() {
                     edits,
                     favorites,
                     learned,
+                    journal,
                 )
             }
         }
@@ -54,7 +58,7 @@ class MainActivity : ComponentActivity() {
         viewModelFactory {
             initializer {
                 val documents = ContentTextDocuments(applicationContext.contentResolver)
-                TransferViewModel(documents, edits, favorites, playbackStore, learned)
+                TransferViewModel(documents, edits, favorites, playbackStore, learned, journal)
             }
         }
     }

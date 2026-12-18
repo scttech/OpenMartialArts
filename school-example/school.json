@@ -76,6 +76,9 @@
     {
       "title": "Scissor Sweep",
       "video": "scissor-sweep.mp4",
+      "followUps": [
+        "armbar-closed-guard.mp4"
+      ],
       "description": "Off-balance forward, then cut the knees.",
       "tags": {
         "Belt": [
@@ -168,6 +171,78 @@
       "videos": [
         "knee-cut-pass.mp4",
         "rear-naked-choke.mp4"
+      ]
+    }
+  ],
+  "classes": [
+    {
+      "name": "Closed guard week",
+      "date": "2026-03-02",
+      "description": "Sweep, then attack the arm.",
+      "videos": [
+        "scissor-sweep.mp4",
+        "armbar-closed-guard.mp4"
+      ]
+    }
+  ],
+  "locations": [
+    {
+      "name": "Downtown",
+      "address": "100 Example Street, Springfield",
+      "phone": "(555) 010-0100",
+      "schedule": [
+        {
+          "day": "Monday",
+          "start": "17:00",
+          "end": "17:45",
+          "program": "Kids"
+        },
+        {
+          "day": "Monday",
+          "start": "18:00",
+          "end": "19:30",
+          "program": "Adults",
+          "name": "Fundamentals"
+        },
+        {
+          "day": "Wednesday",
+          "start": "17:00",
+          "end": "17:45",
+          "program": "Kids"
+        },
+        {
+          "day": "Wednesday",
+          "start": "18:00",
+          "end": "19:30",
+          "program": "Adults",
+          "name": "No-Gi"
+        },
+        {
+          "day": "Saturday",
+          "start": "10:00",
+          "end": "12:00",
+          "program": "Adults",
+          "name": "Open mat"
+        }
+      ]
+    },
+    {
+      "name": "Westside",
+      "address": "200 Sample Avenue, Springfield",
+      "phone": "(555) 010-0200",
+      "schedule": [
+        {
+          "day": "Tuesday",
+          "start": "16:30",
+          "end": "17:15",
+          "program": "Kids"
+        },
+        {
+          "day": "Thursday",
+          "start": "19:00",
+          "end": "20:30",
+          "program": "Adults"
+        }
       ]
     }
   ]

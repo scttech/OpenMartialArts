@@ -3,7 +3,9 @@ package com.scttech.android.kotlin.openmartialarts
 import com.scttech.android.kotlin.openmartialarts.data.ParseResult
 import com.scttech.android.kotlin.openmartialarts.data.buildLibrary
 import com.scttech.android.kotlin.openmartialarts.data.parseSchool
-import com.scttech.android.kotlin.openmartialarts.data.testProblems
+import com.scttech.android.kotlin.openmartialarts.data.withEdits
+import com.scttech.android.kotlin.openmartialarts.model.ClassPlan
+import com.scttech.android.kotlin.openmartialarts.data.linkProblems
 import com.scttech.android.kotlin.openmartialarts.model.RankTest
 import com.scttech.android.kotlin.openmartialarts.model.School
 import com.scttech.android.kotlin.openmartialarts.model.Technique
@@ -87,7 +89,7 @@ class SchoolTest {
         val library = buildLibrary(school, listOf("b.mp4"))
 
         assertEquals(listOf("b.mp4", "armbar.mp4"), library.techniquesFor(test).map { it.video })
-        assertTrue(testProblems(library).isEmpty())
+        assertTrue(linkProblems(library).isEmpty())
     }
 
     @Test
@@ -101,7 +103,49 @@ class SchoolTest {
         assertEquals(listOf(R.string.problem_duplicate_test), parsed.problems.map { it.messageId })
 
         val school = School(schoolName = "A", tests = listOf(RankTest("Blue", listOf("typo.mp4"))))
-        val problems = testProblems(buildLibrary(school, emptyList()))
-        assertEquals(listOf(R.string.problem_test_video), problems.map { it.messageId })
+        val problems = linkProblems(buildLibrary(school, emptyList()))
+        assertEquals(listOf(R.string.problem_link_video), problems.map { it.messageId })
+    }
+
+    @Test
+    fun followUpsLinkBothWaysAndSurviveEdits() {
+        val sweep = Technique("Sweep", "sweep.mp4", followUps = listOf("armbar.mp4"))
+        val school = School(schoolName = "A", techniques = listOf(sweep, armbar.copy(tags = emptyMap())))
+        val library = buildLibrary(school, emptyList()).withEdits(listOf(Technique("Renamed", "sweep.mp4")))
+        val (first, second) = library.techniques
+
+        assertEquals(listOf("armbar.mp4"), library.followUps(first).map { it.video })
+        assertEquals(listOf("Renamed"), library.leadingTo(second).map { it.title })
+    }
+
+    @Test
+    fun classesListNewestFirst() {
+        val classes = listOf(
+            ClassPlan("Open mat", emptyList()),
+            ClassPlan("Old", emptyList(), date = "2026-01-05"),
+            ClassPlan("New", emptyList(), date = "2026-02-02"),
+        )
+        val library = buildLibrary(School(schoolName = "A", classes = classes), emptyList())
+
+        assertEquals(listOf("New", "Old", "Open mat"), library.classPlans.map { it.name })
+    }
+
+    @Test
+    fun reportsClassAndFollowUpMistakes() {
+        val json = """
+            {"schoolName": "A", "classes": [
+               {"name": "Monday", "date": "Monday", "videos": []},
+               {"name": "Monday", "videos": []}]}
+        """
+        val parsed = parseSchool(json) as ParseResult.Invalid
+        assertEquals(
+            listOf(R.string.problem_duplicate_class, R.string.problem_date),
+            parsed.problems.map { it.messageId },
+        )
+
+        val technique = Technique("X", "x.mp4", followUps = listOf("typo.mp4"))
+        val school = School(schoolName = "A", techniques = listOf(technique))
+        val problems = linkProblems(buildLibrary(school, emptyList()))
+        assertEquals(listOf(R.string.problem_link_video), problems.map { it.messageId })
     }
 }

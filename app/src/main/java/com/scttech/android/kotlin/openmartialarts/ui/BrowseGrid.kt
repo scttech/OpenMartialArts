@@ -22,6 +22,7 @@ import com.scttech.android.kotlin.openmartialarts.R
 import com.scttech.android.kotlin.openmartialarts.data.CardImage
 import com.scttech.android.kotlin.openmartialarts.data.CardImages
 import com.scttech.android.kotlin.openmartialarts.model.BrowseGroup
+import com.scttech.android.kotlin.openmartialarts.model.GroupKind
 import com.scttech.android.kotlin.openmartialarts.model.browseCategory
 import com.scttech.android.kotlin.openmartialarts.model.browseGroups
 
@@ -37,7 +38,7 @@ fun BrowseGrid(state: LibraryUiState.Ready, images: CardImages, onOpen: (BrowseG
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        items(browseGroups(library.school.browseCategory, library.techniques, state.favorites)) { group ->
+        items(browseGroups(library.school.browseCategory, library.techniques, state.favorites, state.recent)) { group ->
             GroupCard(group, cardImage(group, library.availableVideos), images) { onOpen(group) }
         }
     }
@@ -49,9 +50,10 @@ private fun cardImage(group: BrowseGroup, videos: Set<String>): CardImage? =
         ?: group.techniques.firstOrNull { it.video in videos }?.let { CardImage.VideoFrame(it.video) }
 
 @Composable
-fun groupTitle(value: String?, isFavorites: Boolean): String = when {
-    isFavorites -> stringResource(R.string.favorites)
-    else -> value ?: stringResource(R.string.uncategorized)
+fun groupTitle(value: String?, kind: GroupKind): String = when (kind) {
+    GroupKind.Favorites -> stringResource(R.string.favorites)
+    GroupKind.Recent -> stringResource(R.string.recently_watched)
+    GroupKind.Category -> value ?: stringResource(R.string.uncategorized)
 }
 
 @Composable
@@ -65,7 +67,7 @@ private fun GroupCard(group: BrowseGroup, image: CardImage?, images: CardImages,
                 .aspectRatio(IMAGE_ASPECT),
         )
         Column(Modifier.padding(12.dp)) {
-            Text(groupTitle(group.value, group.isFavorites), style = MaterialTheme.typography.titleMedium)
+            Text(groupTitle(group.value, group.kind), style = MaterialTheme.typography.titleMedium)
             val count = group.techniques.size
             Text(
                 pluralStringResource(R.plurals.technique_count, count, count),

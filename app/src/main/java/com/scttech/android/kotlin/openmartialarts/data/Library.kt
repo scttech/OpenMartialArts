@@ -2,7 +2,8 @@ package com.scttech.android.kotlin.openmartialarts.data
 
 import com.scttech.android.kotlin.openmartialarts.R
 import com.scttech.android.kotlin.openmartialarts.model.Category
-import com.scttech.android.kotlin.openmartialarts.model.RankTest
+import com.scttech.android.kotlin.openmartialarts.model.ClassPlan
+import com.scttech.android.kotlin.openmartialarts.model.TechniqueSet
 import com.scttech.android.kotlin.openmartialarts.model.School
 import com.scttech.android.kotlin.openmartialarts.model.Technique
 
@@ -16,10 +17,22 @@ data class Library(
     val instructors: List<String>
         get() = techniques.map { it.instructor.trim() }.filter { it.isNotEmpty() }.distinct().sorted()
 
-    /** The test's techniques, in the order the test lists them. */
-    fun techniquesFor(test: RankTest): List<Technique> {
+    /** The set's techniques, in the order it lists them. */
+    fun techniquesFor(set: TechniqueSet): List<Technique> = named(set.videos)
+
+    /** What can come after [technique]. */
+    fun followUps(technique: Technique): List<Technique> = named(technique.followUps)
+
+    /** What [technique] can come after. */
+    fun leadingTo(technique: Technique): List<Technique> = techniques.filter { technique.video in it.followUps }
+
+    /** Newest first; those without a date follow, as listed. */
+    val classPlans: List<ClassPlan>
+        get() = school.classes.sortedByDescending { it.date }
+
+    private fun named(videos: List<String>): List<Technique> {
         val byVideo = techniques.associateBy { it.video }
-        return test.videos.distinct().mapNotNull { byVideo[it] }
+        return videos.distinct().mapNotNull { byVideo[it] }
     }
 }
 
@@ -43,12 +56,15 @@ fun buildLibrary(school: School, files: List<String>): Library {
     return Library(school, school.techniques + untagged, videos)
 }
 
-/** Tests naming a video that is neither listed under techniques nor in the videos folder. */
-fun testProblems(library: Library): List<SchoolProblem> {
+/** Tests, classes and follow-ups naming a video that is neither listed under techniques nor in the videos folder. */
+fun linkProblems(library: Library): List<SchoolProblem> {
     val known = library.techniques.map { it.video }.toSet()
-    return library.school.tests.flatMap { test ->
-        test.videos.filterNot { it in known }
-            .map { SchoolProblem(R.string.problem_test_video, listOf(test.name, it)) }
+    val school = library.school
+    val links = school.tests.map { it.name to it.videos } +
+        school.classes.map { it.name to it.videos } +
+        library.techniques.map { it.title to it.followUps }
+    return links.flatMap { (from, videos) ->
+        videos.filterNot { it in known }.map { SchoolProblem(R.string.problem_link_video, listOf(from, it)) }
     }
 }
 
@@ -56,7 +72,8 @@ fun testProblems(library: Library): List<SchoolProblem> {
 fun Library.withEdits(edits: List<Technique>): Library {
     val byVideo = edits.associateBy { it.video }
     val known = techniques.map { it.video }.toSet()
-    val merged = techniques.map { byVideo[it.video] ?: it } + edits.filterNot { it.video in known }
+    // Follow-ups aren't edited in the app, so an edit keeps the school's.
+    val merged = techniques.map { byVideo[it.video]?.copy(followUps = it.followUps) ?: it } + edits.filterNot { it.video in known }
     return copy(techniques = merged.map { it.keepingTagsIn(school.categories) })
 }
 

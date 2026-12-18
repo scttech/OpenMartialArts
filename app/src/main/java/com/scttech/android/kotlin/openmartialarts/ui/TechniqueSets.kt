@@ -21,23 +21,45 @@ import androidx.compose.ui.unit.dp
 import com.scttech.android.kotlin.openmartialarts.R
 import com.scttech.android.kotlin.openmartialarts.data.CardImages
 import com.scttech.android.kotlin.openmartialarts.data.Library
+import com.scttech.android.kotlin.openmartialarts.model.ClassPlan
 import com.scttech.android.kotlin.openmartialarts.model.RankTest
 import com.scttech.android.kotlin.openmartialarts.model.Technique
+import com.scttech.android.kotlin.openmartialarts.model.TechniqueSet
 
 /** The school's tests, in the order school.json lists them. */
 @Composable
 fun TestList(library: Library, learned: Set<String>, onOpen: (RankTest) -> Unit) {
+    SetList(library.school.tests, { progressText(library.techniquesFor(it), learned) }, onOpen)
+}
+
+/** The class plans, newest first. */
+@Composable
+fun ClassList(library: Library, onOpen: (ClassPlan) -> Unit) {
+    SetList(library.classPlans, { classSummary(it, library.techniquesFor(it).size) }, onOpen)
+}
+
+@Composable
+private fun <T : TechniqueSet> SetList(sets: List<T>, summary: @Composable (T) -> String, onOpen: (T) -> Unit) {
     LazyColumn(Modifier.fillMaxSize()) {
-        items(library.school.tests, key = { it.name }) { test ->
-            val techniques = library.techniquesFor(test)
+        items(sets, key = { it.name }) { set ->
             ListItem(
-                onClick = { onOpen(test) },
-                supportingContent = { Text(progressText(techniques, learned)) },
+                onClick = { onOpen(set) },
+                supportingContent = { Text(summary(set)) },
             ) {
-                Text(test.name)
+                Text(set.name)
             }
             HorizontalDivider()
         }
+    }
+}
+
+@Composable
+private fun classSummary(plan: ClassPlan, count: Int): String {
+    val techniques = pluralStringResource(R.plurals.technique_count, count, count)
+    return if (plan.date.isEmpty()) {
+        techniques
+    } else {
+        stringResource(R.string.class_summary, formatDate(plan.date), techniques)
     }
 }
 
@@ -63,7 +85,7 @@ fun TestScreen(state: LibraryUiState.Ready, name: String, images: CardImages, ac
     val test = library.school.tests.find { it.name == name } ?: return
     Scaffold(topBar = { BackTopBar(test.name, actions.onBack) }) { padding ->
         Column(Modifier.padding(padding)) {
-            TestSummary(test.description, progressText(library.techniquesFor(test), state.learned))
+            SetSummary(test.description, progressText(library.techniquesFor(test), state.learned))
             TechniqueList(library.techniquesFor(test), library, images, actions.onOpen) { technique ->
                 LearnedCheckbox(technique, technique.video in state.learned, actions.onSetLearned)
             }
@@ -71,11 +93,30 @@ fun TestScreen(state: LibraryUiState.Ready, name: String, images: CardImages, ac
     }
 }
 
+/** What one class covers. */
 @Composable
-private fun TestSummary(description: String, progress: String) {
+fun ClassScreen(
+    library: Library,
+    name: String,
+    images: CardImages,
+    onBack: () -> Unit,
+    onOpen: (Technique) -> Unit,
+) {
+    val plan = library.school.classes.find { it.name == name } ?: return
+    Scaffold(topBar = { BackTopBar(plan.name, onBack) }) { padding ->
+        Column(Modifier.padding(padding)) {
+            val date = if (plan.date.isEmpty()) "" else formatDate(plan.date)
+            SetSummary(plan.description, date)
+            TechniqueList(library.techniquesFor(plan), library, images, onOpen)
+        }
+    }
+}
+
+@Composable
+private fun SetSummary(description: String, detail: String) {
     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
         if (description.isNotBlank()) Text(description, style = MaterialTheme.typography.bodyMedium)
-        Text(progress, style = MaterialTheme.typography.titleMedium)
+        if (detail.isNotEmpty()) Text(detail, style = MaterialTheme.typography.titleMedium)
     }
 }
 

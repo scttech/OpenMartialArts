@@ -25,6 +25,8 @@ Without a `school` folder, the app is built from `school-example`.
 | `categories` | The ways to filter. Each has a `name`, a list of `values`, and optional `colors` and `images` |
 | `browseBy` | Optional: the category shown as cards on the Browse tab. Defaults to `Position`, else the first |
 | `tests` | Optional: rank tests, see [Tests](#tests) |
+| `classes` | Optional: class plans, see [Classes](#classes) |
+| `locations` | Optional: addresses and class schedules, see [Locations](#locations) |
 | `techniques` | Each has a `title`, a `video` file name, an optional `description` and `tags` |
 
 A technique's tags must use category names and values exactly as listed:
@@ -101,6 +103,56 @@ Each test has a `name`, the `videos` it covers (by file name, shown in that orde
 Check off each technique as you learn it; the Tests tab shows how many you have. A technique checked in
 one test counts in every test that includes it. Progress is saved on the device and is part of the export.
 
+## Classes
+
+Plan a class or a week, and the app adds a **Classes** tab. Without `classes` there is no tab.
+
+```json
+"classes": [
+  {
+    "name": "Closed guard week",
+    "date": "2026-03-02",
+    "videos": ["scissor-sweep.mp4", "armbar-closed-guard.mp4"]
+  }
+]
+```
+
+Each has a `name`, `videos`, and optionally a `date` and `description`. The newest date shows first.
+
+## Locations
+
+List where you teach, and the app adds a **Locations** tab. Without `locations` there is no tab.
+
+```json
+"locations": [
+  {
+    "name": "Downtown",
+    "address": "100 Example Street, Springfield",
+    "phone": "(555) 010-0100",
+    "schedule": [
+      { "day": "Monday", "start": "17:00", "end": "17:45", "program": "Kids" },
+      { "day": "Monday", "start": "18:00", "end": "19:30", "program": "Adults", "name": "Fundamentals" }
+    ]
+  }
+]
+```
+
+Only the location's `name` is required. Days are written in English and times in 24-hour form. Use
+`program` for who a class is for; with more than one, students can filter by it. Tapping the address
+opens a map, and tapping the phone number opens the dialer. Tapping a class opens the phone's calendar
+with the next one filled in.
+
+## Related techniques
+
+Give a technique `followUps`, the videos of what can come next:
+
+```json
+{ "title": "Scissor Sweep", "video": "scissor-sweep.mp4", "followUps": ["armbar-closed-guard.mp4"] }
+```
+
+The sweep then links to the armbar under **Follow-ups**, and the armbar links back under **Leads here from**.
+Classes and follow-ups are edited in `school.json`, so rebuild after changing them.
+
 ## Favorites
 
 Tap the star on a technique. Starred ones get a **Favorites** card on the Browse tab and a filter on
@@ -113,6 +165,14 @@ technique.
 
 **Repeat section** shows a two-handle slider for replaying just part of a video. The section is saved for each
 technique on the device, and is kept while switched off. In full screen, use the player's loop button and the gear icon.
+
+## Training notes and study tools
+
+Open a technique and tap **Add a note** to keep your own notes, separate from the school's description.
+Notes are saved on the device and included in the export.
+
+**Mirror** flips the video to show the other side, and the two arrow buttons step one frame at a time.
+The **Recently watched** card on Browse lists the last 20 techniques you opened.
 
 ## Current limits
 

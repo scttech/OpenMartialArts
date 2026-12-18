@@ -30,7 +30,7 @@ class AssetSchoolRepository(
     }
 
     private fun checked(library: Library): LoadResult {
-        val problems = testProblems(library)
+        val problems = linkProblems(library)
         return if (problems.isEmpty()) LoadResult.Loaded(library) else LoadResult.Failed(problems)
     }
 

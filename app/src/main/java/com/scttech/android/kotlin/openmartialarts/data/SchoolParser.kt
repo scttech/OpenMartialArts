@@ -24,8 +24,8 @@ fun parseSchool(json: String): ParseResult {
             listOf(SchoolProblem(R.string.problem_unreadable, listOf(e.message.orEmpty()))),
         )
     }
-    val problems = colorProblems(school) + duplicateProblems(school) + dateProblems(school.techniques) +
-        browseProblems(school) + sectionProblems(school) +
+    val problems = colorProblems(school) + duplicateProblems(school) + dateProblems(school) +
+        browseProblems(school) + sectionProblems(school) + scheduleProblems(school) +
         school.techniques.flatMap { tagProblems(it, school.categories) }
     return if (problems.isEmpty()) ParseResult.Valid(school) else ParseResult.Invalid(problems)
 }
@@ -39,6 +39,12 @@ private fun sectionProblems(school: School): List<SchoolProblem> =
     school.repeatSections.filterValues { !it.isValid }.keys
         .map { SchoolProblem(R.string.problem_section, listOf(it)) }
 
+private fun scheduleProblems(school: School): List<SchoolProblem> = school.locations.flatMap { location ->
+    location.schedule.filterNot { it.isValid }.map {
+        SchoolProblem(R.string.problem_class_time, listOf(location.name, it.day, it.start, it.end))
+    }
+}
+
 private fun browseProblems(school: School): List<SchoolProblem> {
     val names = school.categories.map { it.name }
     val unknownCategory = listOfNotNull(school.browseBy?.takeIf { it !in names })
@@ -50,9 +56,10 @@ private fun browseProblems(school: School): List<SchoolProblem> {
     return unknownCategory + unknownImages
 }
 
-private fun dateProblems(techniques: List<Technique>): List<SchoolProblem> =
-    techniques.filterNot { it.date.isEmpty() || isDate(it.date) }
-        .map { SchoolProblem(R.string.problem_date, listOf(it.title, it.date)) }
+private fun dateProblems(school: School): List<SchoolProblem> =
+    (school.techniques.map { it.title to it.date } + school.classes.map { it.name to it.date })
+        .filterNot { (_, date) -> date.isEmpty() || isDate(date) }
+        .map { (name, date) -> SchoolProblem(R.string.problem_date, listOf(name, date)) }
 
 private fun isDate(text: String): Boolean = try {
     LocalDate.parse(text)
@@ -67,7 +74,11 @@ private fun duplicateProblems(school: School): List<SchoolProblem> =
         duplicates(school.categories.map { it.name })
             .map { SchoolProblem(R.string.problem_duplicate_category, listOf(it)) } +
         duplicates(school.tests.map { it.name })
-            .map { SchoolProblem(R.string.problem_duplicate_test, listOf(it)) }
+            .map { SchoolProblem(R.string.problem_duplicate_test, listOf(it)) } +
+        duplicates(school.classes.map { it.name })
+            .map { SchoolProblem(R.string.problem_duplicate_class, listOf(it)) } +
+        duplicates(school.locations.map { it.name })
+            .map { SchoolProblem(R.string.problem_duplicate_location, listOf(it)) }
 
 private fun duplicates(names: List<String>): List<String> =
     names.groupingBy { it }.eachCount().filterValues { it > 1 }.keys.toList()
