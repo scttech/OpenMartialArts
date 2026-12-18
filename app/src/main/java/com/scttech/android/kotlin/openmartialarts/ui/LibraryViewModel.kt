@@ -1,0 +1,118 @@
+package com.scttech.android.kotlin.openmartialarts.ui
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.scttech.android.kotlin.openmartialarts.R
+import com.scttech.android.kotlin.openmartialarts.data.EditsRepository
+import com.scttech.android.kotlin.openmartialarts.data.FavoritesRepository
+import com.scttech.android.kotlin.openmartialarts.data.LearnedRepository
+import com.scttech.android.kotlin.openmartialarts.data.Library
+import com.scttech.android.kotlin.openmartialarts.data.LoadResult
+import com.scttech.android.kotlin.openmartialarts.data.SchoolProblem
+import com.scttech.android.kotlin.openmartialarts.data.SchoolRepository
+import com.scttech.android.kotlin.openmartialarts.data.withEdits
+import com.scttech.android.kotlin.openmartialarts.model.Technique
+import com.scttech.android.kotlin.openmartialarts.model.TechniqueFilter
+import java.io.IOException
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+sealed interface LibraryUiState {
+    data object Loading : LibraryUiState
+    data class Failed(val problems: List<SchoolProblem>) : LibraryUiState
+    data class Ready(
+        val library: Library,
+        val filter: TechniqueFilter = TechniqueFilter(),
+        val favorites: Set<String> = emptySet(),
+        val learned: Set<String> = emptySet(),
+    ) : LibraryUiState {
+        val visible: List<Technique>
+            get() = library.techniques.filter {
+                filter.matches(it) && (!filter.favoritesOnly || it.video in favorites)
+            }
+    }
+}
+
+class LibraryViewModel(
+    private val repository: SchoolRepository,
+    private val editsRepository: EditsRepository,
+    private val favoritesRepository: FavoritesRepository,
+    private val learnedRepository: LearnedRepository,
+) : ViewModel() {
+    private val state = MutableStateFlow<LibraryUiState>(LibraryUiState.Loading)
+    val uiState: StateFlow<LibraryUiState> = state.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            when (val result = repository.load()) {
+                is LoadResult.Loaded -> showWithEdits(result.library)
+                is LoadResult.Failed -> state.value = LibraryUiState.Failed(result.problems)
+            }
+        }
+    }
+
+    private suspend fun showWithEdits(bundled: Library) {
+        editsRepository.edits
+            .catch { e ->
+                if (e !is IOException) throw e
+                val problem = SchoolProblem(R.string.problem_edits_unreadable, listOf(e.message.orEmpty()))
+                state.value = LibraryUiState.Failed(listOf(problem))
+            }
+            .combine(favoritesRepository.favorites.orNone()) { edits, starred -> bundled.withEdits(edits) to starred }
+            .combine(learnedRepository.learned.orNone()) { (library, starred), learned ->
+                LibraryUiState.Ready(library, favorites = starred, learned = learned)
+            }
+            .collect(::show)
+    }
+
+    /** Losing the stars or checks for a session is better than not opening the library. */
+    private fun Flow<Set<String>>.orNone(): Flow<Set<String>> = catch { e ->
+        if (e !is IOException) throw e
+        emit(emptySet())
+    }
+
+    private fun show(latest: LibraryUiState.Ready) {
+        state.update {
+            // A failure to read the edits stays on screen.
+            when (it) {
+                is LibraryUiState.Ready -> latest.copy(filter = it.filter)
+                LibraryUiState.Loading -> latest
+                is LibraryUiState.Failed -> it
+            }
+        }
+    }
+
+    fun save(technique: Technique) {
+        viewModelScope.launch { editsRepository.put(listOf(technique)) }
+    }
+
+    fun setFavorite(video: String, favorite: Boolean) {
+        viewModelScope.launch { favoritesRepository.setFavorite(video, favorite) }
+    }
+
+    fun setLearned(video: String, learned: Boolean) {
+        viewModelScope.launch { learnedRepository.setLearned(video, learned) }
+    }
+
+    fun toggleFavoritesOnly() = updateFilter { it.copy(favoritesOnly = !it.favoritesOnly) }
+
+    fun videoUri(video: String): String = repository.videoUri(video)
+
+    fun search(query: String) = updateFilter { it.copy(query = query) }
+
+    fun toggle(category: String, value: String) = updateFilter { it.toggle(category, value) }
+
+    fun toggleInstructor(name: String) = updateFilter { it.toggleInstructor(name) }
+
+    fun clearFilters() = updateFilter { TechniqueFilter() }
+
+    private fun updateFilter(change: (TechniqueFilter) -> TechniqueFilter) {
+        state.update { if (it is LibraryUiState.Ready) it.copy(filter = change(it.filter)) else it }
+    }
+}

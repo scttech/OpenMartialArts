@@ -1,0 +1,174 @@
+{
+  "schoolName": "Example BJJ Academy",
+  "iconBackgroundColor": "#FFFFFF",
+  "primaryColor": "#1E3A5F",
+  "categories": [
+    {
+      "name": "Belt",
+      "values": [
+        "White",
+        "Blue",
+        "Purple",
+        "Brown",
+        "Black"
+      ],
+      "colors": {
+        "White": "#FFFFFF",
+        "Blue": "#1565C0",
+        "Purple": "#6A1B9A",
+        "Brown": "#6D4C41",
+        "Black": "#111111"
+      }
+    },
+    {
+      "name": "Position",
+      "values": [
+        "Standing",
+        "Closed Guard",
+        "Half Guard",
+        "Open Guard",
+        "De La Riva (DLR)",
+        "X-Guard",
+        "Side Control",
+        "Mount",
+        "Back"
+      ]
+    },
+    {
+      "name": "Type",
+      "values": [
+        "Takedown",
+        "Sweep",
+        "Pass",
+        "Submission",
+        "Escape"
+      ]
+    },
+    {
+      "name": "Gi/Nogi",
+      "values": [
+        "Gi",
+        "No-Gi"
+      ]
+    }
+  ],
+  "techniques": [
+    {
+      "title": "Armbar from Closed Guard",
+      "video": "armbar-closed-guard.mp4",
+      "description": "Control the posture, open the hips and finish the arm.",
+      "tags": {
+        "Belt": [
+          "White"
+        ],
+        "Position": [
+          "Closed Guard"
+        ],
+        "Type": [
+          "Submission"
+        ],
+        "Gi/Nogi": [
+          "Gi",
+          "No-Gi"
+        ]
+      }
+    },
+    {
+      "title": "Scissor Sweep",
+      "video": "scissor-sweep.mp4",
+      "description": "Off-balance forward, then cut the knees.",
+      "tags": {
+        "Belt": [
+          "White"
+        ],
+        "Position": [
+          "Closed Guard"
+        ],
+        "Type": [
+          "Sweep"
+        ],
+        "Gi/Nogi": [
+          "Gi"
+        ]
+      }
+    },
+    {
+      "title": "Upa Escape",
+      "video": "upa-escape.mp4",
+      "description": "Trap the arm and foot, then bridge.",
+      "tags": {
+        "Belt": [
+          "White"
+        ],
+        "Position": [
+          "Mount"
+        ],
+        "Type": [
+          "Escape"
+        ],
+        "Gi/Nogi": [
+          "Gi",
+          "No-Gi"
+        ]
+      }
+    },
+    {
+      "title": "Knee Cut Pass",
+      "video": "knee-cut-pass.mp4",
+      "description": "Slice the knee across while controlling the far arm.",
+      "tags": {
+        "Belt": [
+          "Blue"
+        ],
+        "Position": [
+          "Half Guard"
+        ],
+        "Type": [
+          "Pass"
+        ],
+        "Gi/Nogi": [
+          "Gi",
+          "No-Gi"
+        ]
+      }
+    },
+    {
+      "title": "Rear Naked Choke",
+      "video": "rear-naked-choke.mp4",
+      "description": "Keep the chest to the back and hide the choking hand.",
+      "tags": {
+        "Belt": [
+          "Blue"
+        ],
+        "Position": [
+          "Back"
+        ],
+        "Type": [
+          "Submission"
+        ],
+        "Gi/Nogi": [
+          "Gi",
+          "No-Gi"
+        ]
+      }
+    }
+  ],
+  "tests": [
+    {
+      "name": "White to Blue Belt",
+      "description": "Core techniques from closed guard and mount.",
+      "videos": [
+        "armbar-closed-guard.mp4",
+        "scissor-sweep.mp4",
+        "upa-escape.mp4"
+      ]
+    },
+    {
+      "name": "Blue to Purple Belt",
+      "videos": [
+        "knee-cut-pass.mp4",
+        "rear-naked-choke.mp4"
+      ]
+    }
+  ]
+}
