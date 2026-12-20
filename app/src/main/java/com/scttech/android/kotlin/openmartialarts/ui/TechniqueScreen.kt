@@ -15,12 +15,14 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -33,7 +35,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.scttech.android.kotlin.openmartialarts.R
 import com.scttech.android.kotlin.openmartialarts.model.Category
+import com.scttech.android.kotlin.openmartialarts.model.School
 import com.scttech.android.kotlin.openmartialarts.model.Technique
+import com.scttech.android.kotlin.openmartialarts.model.anglesSynced
 
 /** Shown until a video exists, and the most of the window's height an inline video may take. */
 private const val PLACEHOLDER_ASPECT = 16f / 9f
@@ -47,32 +51,62 @@ class TechniqueActions(
     val onToggleFavorite: () -> Unit,
     val onBack: () -> Unit,
     val onEdit: () -> Unit,
+    /** Given the video of the angle being watched. */
+    val onCompare: (String) -> Unit,
 )
 
 @Composable
 fun TechniqueScreen(
     technique: Technique,
-    categories: List<Category>,
-    videoUri: String?,
+    school: School,
+    videoUri: (String) -> String?,
     playbackSettings: PlaybackSettingsViewModel,
     actions: TechniqueActions,
 ) {
-    if (videoUri == null) {
-        TechniqueDetails(technique, categories, actions) { MissingVideo(technique.video) }
+    var chosen by rememberSaveable(technique.video) { mutableStateOf(technique.video) }
+    // The chosen angle may have been removed since.
+    val video = chosen.takeIf { it in technique.videos } ?: technique.video
+    var start by remember { mutableStateOf(Place()) }
+    val categories = school.categories
+    val synced = school.anglesSynced(technique)
+    // Angles filmed at once share a timeline, so they keep the place and the repeat section.
+    val sectionVideo = if (synced) technique.video else video
+    val shown = ShownVideo(video, videoUri(video), sectionVideo, start) { playback ->
+        AngleChips(technique, video) { next ->
+            start = if (synced && playback != null) playback.place() else Place()
+            chosen = next
+        }
+    }
+    if (shown.uri == null) {
+        TechniqueDetails(technique, categories, actions) {
+            MissingVideo(shown.video)
+            shown.angleChips(null)
+        }
     } else {
-        VideoTechnique(technique, categories, videoUri, playbackSettings, actions)
+        VideoTechnique(technique, categories, shown, shown.uri, playbackSettings, actions)
     }
 }
+
+/** The angle being watched, and the chips for switching to another. */
+private class ShownVideo(
+    val video: String,
+    val uri: String?,
+    /** The video whose repeat section applies. */
+    val sectionVideo: String,
+    val start: Place,
+    val angleChips: @Composable (PlaybackState?) -> Unit,
+)
 
 @Composable
 private fun VideoTechnique(
     technique: Technique,
     categories: List<Category>,
+    shown: ShownVideo,
     uri: String,
     playbackSettings: PlaybackSettingsViewModel,
     actions: TechniqueActions,
 ) {
-    val playback = rememberPlayback(uri)
+    val playback = rememberPlayback(uri, shown.start)
     val settings by playbackSettings.settings.collectAsStateWithLifecycle()
     val sections by playbackSettings.sections.collectAsStateWithLifecycle()
     SyncPlaybackSettings(playback.player, playbackSettings, settings)
@@ -93,6 +127,7 @@ private fun VideoTechnique(
     } else {
         TechniqueDetails(technique, categories, actions) {
             InlineVideo(playback) { fullScreen = it }
+            shown.angleChips(playback)
             StudyControls(playback, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp))
             settings?.let {
                 PlaybackControls(
@@ -103,10 +138,16 @@ private fun VideoTechnique(
                 )
             }
             sections?.let {
-                val memory = SectionMemory(it[technique.video]) { section ->
-                    playbackSettings.setSection(technique.video, section)
+                val memory = SectionMemory(it[shown.sectionVideo]) { section ->
+                    playbackSettings.setSection(shown.sectionVideo, section)
                 }
                 SectionControls(playback, memory, Modifier.padding(horizontal = 16.dp))
+            }
+            OutlinedButton(
+                onClick = { actions.onCompare(shown.video) },
+                modifier = Modifier.padding(horizontal = 16.dp),
+            ) {
+                Text(stringResource(R.string.compare))
             }
         }
     }

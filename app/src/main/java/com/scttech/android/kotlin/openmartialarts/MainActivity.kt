@@ -12,10 +12,13 @@ import com.scttech.android.kotlin.openmartialarts.data.CardImages
 import com.scttech.android.kotlin.openmartialarts.data.ContentTextDocuments
 import com.scttech.android.kotlin.openmartialarts.data.DataStoreEditsRepository
 import com.scttech.android.kotlin.openmartialarts.data.DataStoreFavoritesRepository
+import com.scttech.android.kotlin.openmartialarts.data.DataStoreInstructorsRepository
 import com.scttech.android.kotlin.openmartialarts.data.DataStoreJournalRepository
 import com.scttech.android.kotlin.openmartialarts.data.DataStoreLearnedRepository
 import com.scttech.android.kotlin.openmartialarts.data.DataStorePlaybackSettingsRepository
+import com.scttech.android.kotlin.openmartialarts.data.FileAttemptsRepository
 import com.scttech.android.kotlin.openmartialarts.ui.AppViewModels
+import com.scttech.android.kotlin.openmartialarts.ui.CompareViewModel
 import com.scttech.android.kotlin.openmartialarts.ui.LibraryViewModel
 import com.scttech.android.kotlin.openmartialarts.ui.PlaybackSettingsViewModel
 import com.scttech.android.kotlin.openmartialarts.ui.SchoolApp
@@ -32,7 +35,15 @@ class MainActivity : ComponentActivity() {
 
     private val journal by lazy { DataStoreJournalRepository(applicationContext) }
 
+    private val instructors by lazy { DataStoreInstructorsRepository(applicationContext) }
+
     private val cardImages by lazy { CardImages(applicationContext.assets) }
+
+    private val compare: CompareViewModel by viewModels {
+        viewModelFactory {
+            initializer { CompareViewModel(FileAttemptsRepository(applicationContext)) }
+        }
+    }
 
     private val library: LibraryViewModel by viewModels {
         viewModelFactory {
@@ -43,6 +54,7 @@ class MainActivity : ComponentActivity() {
                     favorites,
                     learned,
                     journal,
+                    instructors,
                 )
             }
         }
@@ -58,7 +70,7 @@ class MainActivity : ComponentActivity() {
         viewModelFactory {
             initializer {
                 val documents = ContentTextDocuments(applicationContext.contentResolver)
-                TransferViewModel(documents, edits, favorites, playbackStore, learned, journal)
+                TransferViewModel(documents, edits, favorites, playbackStore, learned, journal, instructors)
             }
         }
     }
@@ -66,7 +78,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val viewModels = AppViewModels(library, playbackSettings, transfer, cardImages)
+        val viewModels = AppViewModels(library, playbackSettings, transfer, cardImages, compare)
         setContent { SchoolApp(viewModels) }
     }
 }

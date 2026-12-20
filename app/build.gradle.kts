@@ -21,6 +21,13 @@ fun readSchoolSettings(): Map<*, *> {
 
 val schoolApplicationId = readSchoolSettings()["applicationId"] as String?
 
+// Each published update needs a higher versionCode; versionName is what people see.
+val schoolVersionCode: Int = readSchoolSettings()["versionCode"].let { code ->
+    if (code == null) 1 else (code as? Int)?.takeIf { it > 0 }
+        ?: throw GradleException("\"versionCode\" in school.json must be a whole number above 0, not $code")
+}
+val schoolVersionName = readSchoolSettings()["versionName"] as String? ?: "1.0"
+
 android {
     namespace = "com.scttech.android.kotlin.openmartialarts"
     compileSdk {
@@ -33,8 +40,8 @@ android {
         applicationId = schoolApplicationId ?: "com.scttech.android.kotlin.openmartialarts"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = schoolVersionCode
+        versionName = schoolVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -72,6 +79,10 @@ abstract class SchoolPackTask : DefaultTask() {
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val packDir: DirectoryProperty
 
+    /** A published app's ID can't be changed, and schools mustn't share one, so releases have to name theirs. */
+    @get:Input
+    abstract val requireApplicationId: Property<Boolean>
+
     @get:OutputDirectory
     abstract val assetsDir: DirectoryProperty
 
@@ -87,12 +98,15 @@ abstract class SchoolPackTask : DefaultTask() {
         val logo = pack.resolve("logo.png")
         if (!logo.isFile) throw GradleException("Missing logo: add a square PNG at $logo")
         val settings = JsonSlurper().parse(pack.resolve("school.json")) as Map<*, *>
+        if (requireApplicationId.get() && (settings["applicationId"] as String?).isNullOrBlank()) {
+            throw GradleException(
+                "Release builds need an \"applicationId\" in ${pack.resolve("school.json")}, such as " +
+                    "com.yourschool.techniques. Choose carefully: it can't be changed once the app is published.",
+            )
+        }
         val name = settings["schoolName"] as String?
             ?: throw GradleException("school.json needs a \"schoolName\"")
-        val iconColor = settings["iconBackgroundColor"] as String? ?: "#FFFFFF"
-        if (!iconColor.matches(Regex("#[0-9a-fA-F]{6}"))) {
-            throw GradleException("\"iconBackgroundColor\" must look like #1A2B3C, not $iconColor")
-        }
+        val iconColor = color("iconBackgroundColor", settings["iconBackgroundColor"]) ?: "#FFFFFF"
 
         val missing = (settings["categories"] as List<*>?).orEmpty()
             .flatMap { ((it as Map<*, *>)["images"] as Map<*, *>?)?.values.orEmpty() }
@@ -120,6 +134,43 @@ abstract class SchoolPackTask : DefaultTask() {
             </resources>
             """.trimIndent(),
         )
+        writeLaunchColors(settings)
+    }
+
+    /** The color behind the launch screen, matching what the app will draw once it has started. */
+    private fun writeLaunchColors(settings: Map<*, *>) {
+        val darkColors = settings["darkColors"] as Map<*, *>?
+        val light = color("backgroundColor", settings["backgroundColor"]) ?: DEFAULT_LIGHT_BACKGROUND
+        val dark = color("darkColors.backgroundColor", darkColors?.get("backgroundColor")) ?: DEFAULT_DARK_BACKGROUND
+        val appearance = settings["appearance"]
+        writeLaunchColor("values", if (appearance == "dark") dark else light)
+        writeLaunchColor("values-night", if (appearance == "light") light else dark)
+    }
+
+    private fun writeLaunchColor(folder: String, color: String) {
+        val values = resDir.get().asFile.resolve(folder).apply { mkdirs() }
+        values.resolve("school_launch.xml").writeText(
+            """
+            <?xml version="1.0" encoding="utf-8"?>
+            <resources>
+                <color name="school_window_background">$color</color>
+            </resources>
+            """.trimIndent(),
+        )
+    }
+
+    private fun color(name: String, value: Any?): String? {
+        val text = value as String? ?: return null
+        if (!text.matches(Regex("#[0-9a-fA-F]{6}"))) {
+            throw GradleException("\"$name\" must look like #1A2B3C, not $text")
+        }
+        return text
+    }
+
+    private companion object {
+        /** The standard Material page colors, used when the school gives none. */
+        const val DEFAULT_LIGHT_BACKGROUND = "#FEF7FF"
+        const val DEFAULT_DARK_BACKGROUND = "#141218"
     }
 
     private fun escape(text: String) = text
@@ -133,6 +184,7 @@ androidComponents {
     onVariants { variant ->
         val task = tasks.register<SchoolPackTask>("${variant.name}SchoolPack") {
             packDir.set(schoolDir)
+            requireApplicationId.set(variant.buildType == "release")
         }
         variant.sources.assets?.addGeneratedSourceDirectory(task, SchoolPackTask::assetsDir)
         variant.sources.res?.addGeneratedSourceDirectory(task, SchoolPackTask::resDir)

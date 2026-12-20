@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.scttech.android.kotlin.openmartialarts.R
 import com.scttech.android.kotlin.openmartialarts.data.EditsRepository
+import com.scttech.android.kotlin.openmartialarts.data.InstructorsRepository
 import com.scttech.android.kotlin.openmartialarts.data.FavoritesRepository
 import com.scttech.android.kotlin.openmartialarts.data.JournalRepository
 import com.scttech.android.kotlin.openmartialarts.data.LearnedRepository
@@ -17,6 +18,7 @@ import com.scttech.android.kotlin.openmartialarts.data.TextDocuments
 import com.scttech.android.kotlin.openmartialarts.data.exportSchool
 import com.scttech.android.kotlin.openmartialarts.data.parseImport
 import com.scttech.android.kotlin.openmartialarts.data.personalData
+import com.scttech.android.kotlin.openmartialarts.model.Instructor
 import com.scttech.android.kotlin.openmartialarts.model.Technique
 import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,6 +32,7 @@ sealed interface TransferState {
     data class ConfirmImport(
         val techniques: List<Technique>,
         val personal: PersonalData = PersonalData(),
+        val instructors: List<Instructor> = emptyList(),
     ) : TransferState
     data class Rejected(val problems: List<SchoolProblem>) : TransferState
     data class Message(@param:StringRes val messageId: Int) : TransferState
@@ -43,6 +46,7 @@ class TransferViewModel(
     private val playback: PlaybackSettingsRepository,
     private val learned: LearnedRepository,
     private val journal: JournalRepository,
+    private val instructors: InstructorsRepository,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow<TransferState>(TransferState.Idle)
     val state: StateFlow<TransferState> = mutableState.asStateFlow()
@@ -62,7 +66,7 @@ class TransferViewModel(
     fun read(uri: String, library: Library) = run(R.string.import_failed) {
         when (val result = parseImport(documents.read(uri), library)) {
             is ParseResult.Valid ->
-                TransferState.ConfirmImport(result.school.techniques, result.school.personalData)
+                TransferState.ConfirmImport(result.school.techniques, result.school.personalData, result.school.instructors)
             is ParseResult.Invalid -> TransferState.Rejected(result.problems)
         }
     }
@@ -73,6 +77,7 @@ class TransferViewModel(
         run(R.string.import_failed) {
             edits.put(pending.techniques)
             restore(pending.personal)
+            restoreInstructors(pending.instructors)
             TransferState.Message(R.string.import_done)
         }
     }
@@ -83,6 +88,13 @@ class TransferViewModel(
         personal.learned.forEach { learned.setLearned(it, true) }
         personal.notes.forEach { (video, note) -> journal.setNote(video, note) }
         personal.sections.forEach { (video, section) -> playback.setSection(video, section) }
+    }
+
+    /** A profile without a video doesn't take away one recorded here. */
+    private suspend fun restoreInstructors(imported: List<Instructor>) {
+        if (imported.isEmpty()) return
+        val current = instructors.edits.first().associateBy { it.key }
+        instructors.put(imported.map { it.copy(video = it.video.ifEmpty { current[it.key]?.video.orEmpty() }) })
     }
 
     fun dismiss() {

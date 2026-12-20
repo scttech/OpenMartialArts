@@ -1,6 +1,7 @@
 package com.scttech.android.kotlin.openmartialarts.data
 
 import com.scttech.android.kotlin.openmartialarts.R
+import com.scttech.android.kotlin.openmartialarts.model.Appearance
 import com.scttech.android.kotlin.openmartialarts.model.Category
 import com.scttech.android.kotlin.openmartialarts.model.School
 import com.scttech.android.kotlin.openmartialarts.model.Technique
@@ -24,14 +25,29 @@ fun parseSchool(json: String): ParseResult {
             listOf(SchoolProblem(R.string.problem_unreadable, listOf(e.message.orEmpty()))),
         )
     }
-    val problems = colorProblems(school) + duplicateProblems(school) + dateProblems(school) +
+    val problems = colorProblems(school) + appearanceProblems(school) + duplicateProblems(school) + dateProblems(school) +
         browseProblems(school) + sectionProblems(school) + scheduleProblems(school) +
         school.techniques.flatMap { tagProblems(it, school.categories) }
     return if (problems.isEmpty()) ParseResult.Valid(school) else ParseResult.Invalid(problems)
 }
 
+private fun appearanceProblems(school: School): List<SchoolProblem> =
+    listOf(school.appearance).filterNot { it in Appearance.ALL }
+        .map { SchoolProblem(R.string.problem_appearance, listOf(it)) }
+
+private fun themeColors(school: School): List<String> = with(school.darkColors) {
+    listOfNotNull(
+        school.primaryColor,
+        school.secondaryColor,
+        school.backgroundColor,
+        primaryColor,
+        secondaryColor,
+        backgroundColor,
+    )
+}
+
 private fun colorProblems(school: School): List<SchoolProblem> =
-    (listOf(school.primaryColor) + school.categories.flatMap { it.colors.values })
+    (themeColors(school) + school.categories.flatMap { it.colors.values })
         .filterNot { hexColor.matches(it) }
         .map { SchoolProblem(R.string.problem_color, listOf(it)) }
 
@@ -69,7 +85,7 @@ private fun isDate(text: String): Boolean = try {
 }
 
 private fun duplicateProblems(school: School): List<SchoolProblem> =
-    duplicates(school.techniques.map { it.video })
+    duplicates(school.techniques.flatMap { it.videos } + school.instructors.map { it.video }.filter { it.isNotEmpty() })
         .map { SchoolProblem(R.string.problem_duplicate_video, listOf(it)) } +
         duplicates(school.categories.map { it.name })
             .map { SchoolProblem(R.string.problem_duplicate_category, listOf(it)) } +
@@ -78,7 +94,9 @@ private fun duplicateProblems(school: School): List<SchoolProblem> =
         duplicates(school.classes.map { it.name })
             .map { SchoolProblem(R.string.problem_duplicate_class, listOf(it)) } +
         duplicates(school.locations.map { it.name })
-            .map { SchoolProblem(R.string.problem_duplicate_location, listOf(it)) }
+            .map { SchoolProblem(R.string.problem_duplicate_location, listOf(it)) } +
+        duplicates(school.instructors.map { it.key })
+            .map { SchoolProblem(R.string.problem_duplicate_instructor, listOf(it)) }
 
 private fun duplicates(names: List<String>): List<String> =
     names.groupingBy { it }.eachCount().filterValues { it > 1 }.keys.toList()

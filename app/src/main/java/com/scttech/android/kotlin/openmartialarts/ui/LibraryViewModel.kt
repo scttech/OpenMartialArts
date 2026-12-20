@@ -5,13 +5,17 @@ import androidx.lifecycle.viewModelScope
 import com.scttech.android.kotlin.openmartialarts.R
 import com.scttech.android.kotlin.openmartialarts.data.EditsRepository
 import com.scttech.android.kotlin.openmartialarts.data.FavoritesRepository
+import com.scttech.android.kotlin.openmartialarts.data.InstructorsRepository
 import com.scttech.android.kotlin.openmartialarts.data.JournalRepository
 import com.scttech.android.kotlin.openmartialarts.data.LearnedRepository
 import com.scttech.android.kotlin.openmartialarts.data.Library
 import com.scttech.android.kotlin.openmartialarts.data.LoadResult
+import com.scttech.android.kotlin.openmartialarts.data.Recording
 import com.scttech.android.kotlin.openmartialarts.data.SchoolProblem
 import com.scttech.android.kotlin.openmartialarts.data.SchoolRepository
 import com.scttech.android.kotlin.openmartialarts.data.withEdits
+import com.scttech.android.kotlin.openmartialarts.data.withInstructors
+import com.scttech.android.kotlin.openmartialarts.model.Instructor
 import com.scttech.android.kotlin.openmartialarts.model.Technique
 import com.scttech.android.kotlin.openmartialarts.model.TechniqueFilter
 import java.io.IOException
@@ -50,6 +54,7 @@ class LibraryViewModel(
     private val favoritesRepository: FavoritesRepository,
     private val learnedRepository: LearnedRepository,
     private val journalRepository: JournalRepository,
+    private val instructorsRepository: InstructorsRepository,
 ) : ViewModel() {
     private val state = MutableStateFlow<LibraryUiState>(LibraryUiState.Loading)
     val uiState: StateFlow<LibraryUiState> = state.asStateFlow()
@@ -65,12 +70,15 @@ class LibraryViewModel(
 
     private suspend fun showWithEdits(bundled: Library) {
         editsRepository.edits
+            .combine(instructorsRepository.edits) { edits, instructors ->
+                bundled.withEdits(edits).withInstructors(instructors)
+            }
             .onUnreadable { e ->
                 val problem = SchoolProblem(R.string.problem_edits_unreadable, listOf(e.message.orEmpty()))
                 state.value = LibraryUiState.Failed(listOf(problem))
             }
-            .combine(favoritesRepository.favorites.orElse(emptySet())) { edits, starred ->
-                LibraryUiState.Ready(bundled.withEdits(edits), favorites = starred)
+            .combine(favoritesRepository.favorites.orElse(emptySet())) { library, starred ->
+                LibraryUiState.Ready(library, favorites = starred)
             }
             .combine(learnedRepository.learned.orElse(emptySet())) { ready, learned -> ready.copy(learned = learned) }
             .combine(journalRepository.notes.orElse(emptyMap())) { ready, notes -> ready.copy(notes = notes) }
@@ -103,6 +111,21 @@ class LibraryViewModel(
     fun save(technique: Technique) {
         viewModelScope.launch { editsRepository.put(listOf(technique)) }
     }
+
+    fun saveInstructor(instructor: Instructor) {
+        viewModelScope.launch {
+            instructorsRepository.put(listOf(instructor))
+            instructorsRepository.deleteUnusedRecordings()
+        }
+    }
+
+    fun newRecording(): Recording = instructorsRepository.newRecording()
+
+    /** An introduction recorded here, else one bundled with the app; null if there's neither. */
+    fun introUri(video: String, library: Library): String? = instructorsRepository.playbackUri(video)
+        ?: video.takeIf { it in library.availableVideos }?.let(repository::videoUri)
+
+    fun shareUri(video: String): String? = instructorsRepository.shareUri(video)
 
     fun setFavorite(video: String, favorite: Boolean) {
         viewModelScope.launch { favoritesRepository.setFavorite(video, favorite) }

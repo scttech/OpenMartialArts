@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -65,6 +66,7 @@ class LibraryNavigationActions(
     val onOpenTest: (RankTest) -> Unit,
     val onOpenClass: (ClassPlan) -> Unit,
     val onOpenLocation: (Location) -> Unit,
+    val onOpenInstructors: () -> Unit,
 )
 
 @Composable
@@ -74,7 +76,12 @@ fun LibraryScreen(state: LibraryUiState.Ready, viewModels: AppViewModels, naviga
     val tabStates = rememberSaveableStateHolder()
     Scaffold(
         topBar = {
-            SchoolTopBar(state.library.school.schoolName) { TransferMenu(viewModels.transfer, state.library) }
+            SchoolTopBar(state.library.school.schoolName) {
+                IconButton(onClick = navigation.onOpenInstructors) {
+                    Icon(painterResource(R.drawable.ic_person), stringResource(R.string.instructors))
+                }
+                TransferMenu(viewModels.transfer, state.library)
+            }
         },
         bottomBar = { TabBar(tabsFor(state.library), tab) { tab = it } },
     ) { padding ->

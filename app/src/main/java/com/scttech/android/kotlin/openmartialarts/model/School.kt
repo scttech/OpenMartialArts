@@ -8,11 +8,23 @@ import kotlinx.serialization.Serializable
 data class School(
     val schoolName: String,
     val applicationId: String? = null,
+    /** Read by the build. They're here so that the app accepts them in school.json. */
+    val versionCode: Int = 1,
+    val versionName: String = "1.0",
     val iconBackgroundColor: String? = null,
     val primaryColor: String = "#1E3A5F",
+    /** For selected chips and tabs. Without one they're tinted with the primary color. */
+    val secondaryColor: String? = null,
+    val backgroundColor: String? = null,
+    /** What to use in dark mode in place of the colors above. */
+    val darkColors: DarkColors = DarkColors(),
+    /** "system" follows the phone; "light" or "dark" holds the app to one. */
+    val appearance: String = Appearance.SYSTEM,
     val categories: List<Category> = emptyList(),
     /** Name of the category whose values become the cards on the Browse tab. */
     val browseBy: String? = null,
+    /** True when each technique's angles were filmed at once, so their timings match. */
+    val syncedAngles: Boolean = false,
     val techniques: List<Technique> = emptyList(),
     /** Rank tests, in the order to show them. Without any, the app has no Tests tab. */
     val tests: List<RankTest> = emptyList(),
@@ -20,6 +32,7 @@ data class School(
     val classes: List<ClassPlan> = emptyList(),
     /** Where the school teaches, and when. Without any, the app has no Locations tab. */
     val locations: List<Location> = emptyList(),
+    val instructors: List<Instructor> = emptyList(),
     /** Starred videos. Only exported files have these four; they're read by importing. */
     val favorites: List<String> = emptyList(),
     /** Video file name to its repeat section. */
@@ -29,6 +42,24 @@ data class School(
     /** Video file name to the person's own notes on it. */
     val notes: Map<String, String> = emptyMap(),
 )
+
+/** Whether [technique]'s angles share a timeline: its own setting, else the school's. */
+fun School.anglesSynced(technique: Technique): Boolean = technique.syncedAngles ?: syncedAngles
+
+@Serializable
+data class DarkColors(
+    val primaryColor: String? = null,
+    val secondaryColor: String? = null,
+    val backgroundColor: String? = null,
+)
+
+/** The values [School.appearance] can take. */
+object Appearance {
+    const val SYSTEM = "system"
+    const val LIGHT = "light"
+    const val DARK = "dark"
+    val ALL = listOf(SYSTEM, LIGHT, DARK)
+}
 
 /** A named list of techniques the school has put together. */
 sealed interface TechniqueSet {
@@ -85,6 +116,15 @@ data class Category(
     val images: Map<String, String> = emptyMap(),
 )
 
+/** Another view of a technique. Its video isn't listed as a technique of its own. */
+@Serializable
+data class Angle(
+    /** File name inside the pack's videos/ folder. */
+    val video: String,
+    /** What sets this view apart, such as "Overhead". */
+    val name: String = "",
+)
+
 @Serializable
 data class Technique(
     val title: String,
@@ -101,7 +141,16 @@ data class Technique(
     val tags: Map<String, List<String>> = emptyMap(),
     /** Videos of the techniques that can come next. Set in school.json only. */
     val followUps: List<String> = emptyList(),
+    /** Other videos of this same technique. Null, unlike empty, means an edit leaves the school's alone. */
+    val angles: List<Angle>? = null,
+    /** Overrides [School.syncedAngles] for this technique. Set in school.json only. */
+    val syncedAngles: Boolean? = null,
 ) {
+    val otherAngles: List<Angle> get() = angles.orEmpty()
+
+    /** The main video, then one per angle. */
+    val videos: List<String> get() = listOf(video) + otherAngles.map { it.video }
+
     /** Adds or removes a tag, keeping values in the category's order. */
     fun toggleTag(category: Category, value: String): Technique {
         val current = tags[category.name].orEmpty()

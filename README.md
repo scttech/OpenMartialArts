@@ -22,15 +22,40 @@ Without a `school` folder, the app is built from `school-example`.
 | Setting | Meaning |
 |---|---|
 | `schoolName` | Shown in the app and under its icon (required) |
-| `primaryColor` | The app's accent color, as `#RRGGBB` |
+| `primaryColor` | The app's accent color, as `#RRGGBB`. See [Colors](#colors) for the rest |
 | `iconBackgroundColor` | Color behind your logo on the home-screen icon |
-| `applicationId` | Optional, e.g. `com.myschool.techniques`, so two schools' apps can be installed side by side |
+| `applicationId` | Your app's permanent ID, e.g. `com.myschool.techniques`. Required for release builds, see [Publishing](#publishing) |
+| `versionCode`, `versionName` | Optional: see [Publishing](#publishing) |
+| `syncedAngles` | Optional: `true` if techniques' angles were filmed at once, see [Angles](#angles) |
 | `categories` | The ways to filter. Each has a `name`, a list of `values`, and optional `colors` and `images` |
 | `browseBy` | Optional: the category shown as cards on the Browse tab. Defaults to `Position`, else the first |
 | `tests` | Optional: rank tests, see [Tests](#tests) |
 | `classes` | Optional: class plans, see [Classes](#classes) |
 | `locations` | Optional: addresses and class schedules, see [Locations](#locations) |
+| `instructors` | Optional: who teaches, see [Instructors](#instructors) |
 | `techniques` | Each has a `title`, a `video` file name, an optional `description` and `tags` |
+
+### Colors
+
+All optional apart from what you want to change. Each is `#RRGGBB`.
+
+```json
+"primaryColor": "#0A4FB3",
+"secondaryColor": "#C62828",
+"backgroundColor": "#FAF7F0",
+"darkColors": { "primaryColor": "#8AB4F8", "backgroundColor": "#101418" },
+"appearance": "system"
+```
+
+| Setting | Colors |
+|---|---|
+| `primaryColor` | Buttons, links and the favorite star |
+| `secondaryColor` | Selected chips and tabs; without it they're tinted with the primary color |
+| `backgroundColor` | The page. Bars, cards and dialogs are shaded from it, and text turns black or white to suit |
+| `darkColors` | The same three for dark mode. A missing accent is a paler version of the light one; a missing background is the standard dark one |
+| `appearance` | `system` (the default) follows the phone. `light` or `dark` keeps the app that way |
+
+A very pale `primaryColor` is hard to read as text on a light background.
 
 A technique's tags must use category names and values exactly as listed:
 
@@ -42,9 +67,27 @@ A technique's tags must use category names and values exactly as listed:
 }
 ```
 
-Each video belongs to one technique. Optional fields: `date` (`2026-03-31`), `instructor`, `partner`
+Each video belongs to one technique, as its main video or as one of its [angles](#angles). Optional fields: `date` (`2026-03-31`), `instructor`, `partner`
 and `keywords` (a list of free-form tags). A video that isn't listed still appears, named after its file, so you can
 add videos first and tag them later. If something in `school.json` is wrong, the app says what to fix.
+
+## Publishing
+
+Set these in `school.json` before your first release:
+
+```json
+"applicationId": "com.myschool.techniques",
+"versionCode": 1,
+"versionName": "1.0"
+```
+
+- **`applicationId`** tells your app apart from every other app, including other schools' builds of this one.
+  Release builds stop without it. Use a domain you control, reversed, and **don't change it** after
+  publishing: the new ID would be a different app, without anyone's saved data.
+- **`versionCode`** is a whole number. Raise it for every update you hand out.
+- **`versionName`** is the version people see, such as `1.2`.
+
+The launch screen uses your `backgroundColor`, `darkColors` and `appearance`.
 
 ## Keeping your videos off GitHub
 
@@ -148,6 +191,57 @@ with the next one filled in.
 Schedules start with today. With more than one location, a student can mark theirs as **My school**,
 and the tab then opens straight to it.
 
+## Angles
+
+If you filmed a technique from more than one side, list the extra videos as its `angles`:
+
+```json
+{
+  "title": "Scissor Sweep",
+  "video": "scissor-sweep.mp4",
+  "angles": [{ "video": "scissor-sweep-top.mp4", "name": "Overhead" }]
+}
+```
+
+The technique then has a button under the video for each view. An angle's video doesn't appear anywhere
+as a technique of its own. `name` is optional.
+
+If you film all the angles **at the same time** and trim them to start together, set `"syncedAngles": true`
+at the top of `school.json`. Switching angle then keeps your place, and one repeat section covers every angle.
+Leave it out if you film each angle separately; each then starts from the beginning and keeps its own
+repeat section.
+
+A technique can have its own `syncedAngles`, which wins over the school's. For example, after filming one
+technique with several cameras at once:
+
+```json
+{ "title": "Scissor Sweep", "video": "scissor-sweep.mp4", "syncedAngles": true,
+  "angles": [{ "video": "scissor-sweep-top.mp4" }] }
+```
+
+Both settings are changed in `school.json` only, so rebuild after changing them.
+
+You can also do this in the app: tap the pencil, then **Add angle**. If the video you add already had its
+own details, favorite or notes, they're hidden until you remove the angle, and its details are left out
+of exports.
+
+## Instructors
+
+The person icon at the top opens **Instructors**, where you can add each one's name, rank and a few lines
+about them, and record an introduction of up to a minute (optional). You can also list them in `school.json`:
+
+```json
+"instructors": [
+  { "name": "Sam Lee", "rank": "Black belt", "bio": "Teaching since 2012.", "video": "intro-sam.mp4" }
+]
+```
+
+`video` is a file in `school/videos/`; it isn't listed as a technique.
+
+A profile or video made in the app is **only on that device**. To give it to your students, tap
+**Share video** and put the file in `school/videos/`, export your data and copy `instructors` into
+`school.json`, then rebuild. Videos recorded in the app aren't in Android's backup.
+
 ## Related techniques
 
 Give a technique `followUps`, the videos of what can come next:
@@ -179,6 +273,17 @@ Notes are saved on the device and included in the export.
 
 **Mirror** flips the video to show the other side, and the two arrow buttons step one frame at a time.
 The **Recently watched** card on Browse lists the last 20 techniques you opened.
+
+## Compare with your own video
+
+On a technique, tap **Compare with your video**, then record yourself or choose a video from your phone.
+The two show one above the other, or side by side with the phone turned.
+
+To line them up, pause each at the same moment of the movement and tap its **Start** button. **Play both**
+then starts the two from those points, with shared speed and loop. Each can also be mirrored and stepped
+a frame at a time.
+
+One video is kept per technique. It stays on the phone: it isn't exported or backed up.
 
 ## Current limits
 

@@ -77,11 +77,17 @@ private class AspectListener(private val state: PlaybackState) : Player.Listener
     }
 }
 
+/** Where a video should begin. */
+class Place(val position: Long = 0L, val playing: Boolean = false)
+
+/** Where [this] has got to, or the beginning if there's no player yet. */
+fun PlaybackState.place(): Place = player?.let { Place(it.currentPosition, it.playWhenReady) } ?: Place()
+
 /** A player for [uri] that keeps its place across rotation and backgrounding. */
 @Composable
-fun rememberPlayback(uri: String): PlaybackState {
+fun rememberPlayback(uri: String, start: Place = Place()): PlaybackState {
     val context = LocalContext.current
-    val state = rememberSaveable(uri, saver = PlaybackState.Saver) { PlaybackState() }
+    val state = rememberSaveable(uri, saver = PlaybackState.Saver) { PlaybackState(start.position, start.playing) }
 
     LifecycleStartEffect(uri) {
         val player = ExoPlayer.Builder(context).build().apply {

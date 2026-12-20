@@ -1,3 +1,6 @@
 <resources>
-    <style name="Theme.OpenMartialArts" parent="android:Theme.Material.NoActionBar" />
+    <style name="Theme.OpenMartialArts" parent="android:Theme.Material.NoActionBar">
+        <!-- Also the launch screen's color. Generated from school.json. -->
+        <item name="android:windowBackground">@color/school_window_background</item>
+    </style>
 </resources>

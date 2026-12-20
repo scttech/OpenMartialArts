@@ -9,6 +9,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.navigation.NavController
@@ -19,6 +21,7 @@ import androidx.navigation.toRoute
 import com.scttech.android.kotlin.openmartialarts.data.CardImages
 import com.scttech.android.kotlin.openmartialarts.data.Library
 import com.scttech.android.kotlin.openmartialarts.model.GroupKind
+import com.scttech.android.kotlin.openmartialarts.model.Technique
 import com.scttech.android.kotlin.openmartialarts.model.browseCategory
 import com.scttech.android.kotlin.openmartialarts.model.nextUncategorized
 import kotlinx.serialization.Serializable
@@ -46,19 +49,24 @@ private data class LocationRoute(val name: String)
 @Serializable
 private data class EditRoute(val video: String)
 
+/** [video] identifies the technique, and [angle] is the one to compare against. */
+@Serializable
+private data class CompareRoute(val video: String, val angle: String)
+
 /** The view models that live as long as the activity. */
 class AppViewModels(
     val library: LibraryViewModel,
     val playbackSettings: PlaybackSettingsViewModel,
     val transfer: TransferViewModel,
     val cardImages: CardImages,
+    val compare: CompareViewModel,
 )
 
 @Composable
 fun SchoolApp(viewModels: AppViewModels) {
     val state by viewModels.library.uiState.collectAsStateWithLifecycle()
     val ready = state as? LibraryUiState.Ready
-    SchoolTheme(ready?.library?.school?.primaryColor) {
+    SchoolTheme(ready?.library?.school) {
         Surface(Modifier.fillMaxSize()) {
             when (val current = state) {
                 LibraryUiState.Loading -> Loading()
@@ -85,6 +93,7 @@ private fun LibraryNavigation(state: LibraryUiState.Ready, viewModels: AppViewMo
                 onOpenTest = { navController.navigate(TestRoute(it.name)) },
                 onOpenClass = { navController.navigate(ClassRoute(it.name)) },
                 onOpenLocation = { navController.navigate(LocationRoute(it.name)) },
+                onOpenInstructors = dropUnlessResumed { navController.navigate(InstructorsRoute) },
             )
             LibraryScreen(state, viewModels, actions)
         }
@@ -130,13 +139,25 @@ private fun LibraryNavigation(state: LibraryUiState.Ready, viewModels: AppViewMo
                 )
             }
         }
+        instructorScreens(state, viewModels.library, navController)
         composable<TechniqueRoute> { entry ->
             val video = entry.toRoute<TechniqueRoute>().video
             TechniqueDestination(state, video, viewModels, navController)
         }
+        composable<CompareRoute> { entry ->
+            val route = entry.toRoute<CompareRoute>()
+            state.library.techniques.find { it.video == route.video }?.let {
+                CompareScreen(
+                    technique = it,
+                    referenceUri = viewModels.library.videoUri(route.angle),
+                    viewModel = viewModels.compare,
+                    onBack = dropUnlessResumed { navController.popBackStack() },
+                )
+            }
+        }
         composable<EditRoute> { entry ->
             val video = entry.toRoute<EditRoute>().video
-            EditDestination(state.library, video, viewModels.library, navController)
+            EditDestination(state.library, video, viewModels, navController)
         }
     }
 }
@@ -145,22 +166,39 @@ private fun LibraryNavigation(state: LibraryUiState.Ready, viewModels: AppViewMo
 private fun EditDestination(
     library: Library,
     video: String,
-    viewModel: LibraryViewModel,
+    viewModels: AppViewModels,
     navController: NavController,
 ) {
+    val viewModel = viewModels.library
     val technique = library.techniques.find { it.video == video } ?: return
-    val next = nextUncategorized(library.school.browseCategory, library.techniques, video)
     val actions = EditActions(
         onSave = viewModel::save,
         onClose = dropUnlessResumed { navController.popBackStack() },
-        onNext = next?.let { dropUnlessResumed { navController.editInstead(it.video) } },
+        onNext = nextEdit(library, video, navController),
     )
     EditTechniqueScreen(
         original = technique,
         categories = library.school.categories,
         videoUri = video.takeIf { it in library.availableVideos }?.let(viewModel::videoUri),
+        angles = AngleSources(library::angleChoices, viewModels.cardImages),
         actions = actions,
     )
+}
+
+/** Where "save and next" goes, given what's being saved: not to a video that has just become its angle. */
+@Composable
+private fun nextEdit(library: Library, video: String, navController: NavController): (Technique) -> (() -> Unit)? {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    return { draft ->
+        val remaining = library.techniques.filterNot { it.video != video && it.video in draft.videos }
+        nextUncategorized(library.school.browseCategory, remaining, video)?.let { next ->
+            {
+                if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                    navController.editInstead(next.video)
+                }
+            }
+        }
+    }
 }
 
 /** Swaps the technique being edited, so going back shows the new one and then the list. */
@@ -193,11 +231,12 @@ private fun TechniqueDestination(
         onToggleFavorite = { viewModels.library.setFavorite(video, !isFavorite) },
         onBack = dropUnlessResumed { navController.popBackStack() },
         onEdit = dropUnlessResumed { navController.navigate(EditRoute(video)) },
+        onCompare = { angle -> navController.navigate(CompareRoute(video, angle)) { launchSingleTop = true } },
     )
     TechniqueScreen(
         technique = technique,
-        categories = library.school.categories,
-        videoUri = video.takeIf { it in library.availableVideos }?.let(viewModels.library::videoUri),
+        school = library.school,
+        videoUri = { shown -> shown.takeIf { it in library.availableVideos }?.let(viewModels.library::videoUri) },
         playbackSettings = viewModels.playbackSettings,
         actions = actions,
     )

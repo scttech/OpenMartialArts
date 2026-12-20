@@ -49,11 +49,11 @@ private val techniqueSaver = Saver<Technique, String>(
 
 private const val MAX_VIDEO_HEIGHT = 0.4f
 
-/** [onNext] is null when there is no other uncategorized technique to move on to. */
+/** [onNext] returns null when there is no other uncategorized technique to move on to. */
 class EditActions(
     val onSave: (Technique) -> Unit,
     val onClose: () -> Unit,
-    val onNext: (() -> Unit)?,
+    val onNext: (Technique) -> (() -> Unit)?,
 )
 
 @Composable
@@ -61,6 +61,7 @@ fun EditTechniqueScreen(
     original: Technique,
     categories: List<Category>,
     videoUri: String?,
+    angles: AngleSources,
     actions: EditActions,
 ) {
     var draft by rememberSaveable(stateSaver = techniqueSaver) { mutableStateOf(original) }
@@ -77,7 +78,7 @@ fun EditTechniqueScreen(
             }
         },
         bottomBar = {
-            actions.onNext?.let { next ->
+            actions.onNext(draft)?.let { next ->
                 SaveAndNextButton(enabled = draft.title.isNotBlank()) {
                     save()
                     next()
@@ -96,6 +97,7 @@ fun EditTechniqueScreen(
         ) {
             videoUri?.let { EditVideo(it) }
             TextFields(draft) { draft = it }
+            AnglesEditor(draft, angles) { draft = it }
             categories.forEach { category ->
                 TagPicker(category, draft.tags[category.name].orEmpty()) { value ->
                     draft = draft.toggleTag(category, value)

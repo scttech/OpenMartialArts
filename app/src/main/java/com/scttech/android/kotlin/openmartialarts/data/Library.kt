@@ -9,10 +9,25 @@ import com.scttech.android.kotlin.openmartialarts.model.Technique
 
 data class Library(
     val school: School,
-    /** Every listed technique, then one per video file that school.json doesn't mention yet. */
-    val techniques: List<Technique>,
+    /**
+     * Every listed technique, then one per video file that school.json doesn't list as one. This includes
+     * those that are angles of another, so they come back if the angle is removed.
+     */
+    val entries: List<Technique>,
     val availableVideos: Set<String>,
+    /** Instructors' introductions, which aren't techniques. As school.json has them, whatever is edited later. */
+    val introVideos: Set<String> = school.instructors.map { it.video }.filter { it.isNotEmpty() }.toSet(),
 ) {
+    /** What's shown: the entries that aren't another technique's angle. */
+    val techniques: List<Technique> = entries.filterNot { it.video in introVideos }.withoutAngles()
+
+    /** Videos that could be added to [draft] as another angle. */
+    fun angleChoices(draft: Technique): List<Technique> {
+        val taken = techniques.filter { it.video != draft.video }.flatMap { technique -> technique.otherAngles.map { it.video } }
+        val unavailable = taken.toSet() + draft.videos + introVideos
+        return entries.filter { it.video in availableVideos && it.video !in unavailable && it.otherAngles.isEmpty() }
+    }
+
     /** Everyone named as instructor on a technique, for filtering. */
     val instructors: List<String>
         get() = techniques.map { it.instructor.trim() }.filter { it.isNotEmpty() }.distinct().sorted()
@@ -24,15 +39,17 @@ data class Library(
     fun followUps(technique: Technique): List<Technique> = named(technique.followUps)
 
     /** What [technique] can come after. */
-    fun leadingTo(technique: Technique): List<Technique> = techniques.filter { technique.video in it.followUps }
+    fun leadingTo(technique: Technique): List<Technique> =
+        techniques.filter { other -> other.followUps.any { it in technique.videos } }
 
     /** Newest first; those without a date follow, as listed. */
     val classPlans: List<ClassPlan>
         get() = school.classes.sortedByDescending { it.date }
 
+    /** A video that's an angle stands for the technique it belongs to. */
     private fun named(videos: List<String>): List<Technique> {
-        val byVideo = techniques.associateBy { it.video }
-        return videos.distinct().mapNotNull { byVideo[it] }
+        val byVideo = techniques.flatMap { technique -> technique.videos.map { it to technique } }.toMap()
+        return videos.mapNotNull { byVideo[it] }.distinct()
     }
 }
 
@@ -44,6 +61,13 @@ private const val DIGIT_WIDTH = 12
 /** Orders 2.mp4 before 10.mp4. */
 private val numberAware = compareBy<String> { name ->
     name.lowercase().replace(digits) { it.value.padStart(DIGIT_WIDTH, '0') }
+}
+
+/** An angle's own angles go with it, and where two claim each other the first listed wins. */
+private fun List<Technique>.withoutAngles(): List<Technique> {
+    val claimed = mutableSetOf<String>()
+    forEach { if (it.video !in claimed) claimed += it.videos - it.video }
+    return filterNot { it.video in claimed }
 }
 
 fun buildLibrary(school: School, files: List<String>): Library {
@@ -58,7 +82,7 @@ fun buildLibrary(school: School, files: List<String>): Library {
 
 /** Tests, classes and follow-ups naming a video that is neither listed under techniques nor in the videos folder. */
 fun linkProblems(library: Library): List<SchoolProblem> {
-    val known = library.techniques.map { it.video }.toSet()
+    val known = (library.entries + library.techniques).flatMap { it.videos }.toSet()
     val school = library.school
     val links = school.tests.map { it.name to it.videos } +
         school.classes.map { it.name to it.videos } +
@@ -71,11 +95,17 @@ fun linkProblems(library: Library): List<SchoolProblem> {
 /** This library with the in-app edits laid over it. */
 fun Library.withEdits(edits: List<Technique>): Library {
     val byVideo = edits.associateBy { it.video }
-    val known = techniques.map { it.video }.toSet()
-    // Follow-ups aren't edited in the app, so an edit keeps the school's.
-    val merged = techniques.map { byVideo[it.video]?.copy(followUps = it.followUps) ?: it } + edits.filterNot { it.video in known }
-    return copy(techniques = merged.map { it.keepingTagsIn(school.categories) })
+    val known = entries.map { it.video }.toSet()
+    val merged = entries.map { entry -> byVideo[entry.video]?.over(entry) ?: entry } + edits.filterNot { it.video in known }
+    return copy(entries = merged.map { it.keepingTagsIn(school.categories) })
 }
+
+/**
+ * Follow-ups and syncing aren't edited in the app, so an edit keeps the school's, as it does angles it says
+ * nothing about.
+ */
+private fun Technique.over(entry: Technique): Technique =
+    copy(followUps = entry.followUps, syncedAngles = entry.syncedAngles, angles = angles ?: entry.angles)
 
 /** Drops tags that a later change to school.json removed, so exports stay valid. */
 private fun Technique.keepingTagsIn(categories: List<Category>): Technique {
