@@ -123,13 +123,14 @@ fun EditInstructorScreen(original: Instructor?, videos: IntroVideos, actions: Ed
 @Composable
 private fun InstructorTopBar(isNew: Boolean, canSave: Boolean, onClose: () -> Unit, onSave: () -> Unit) {
     TopAppBar(
+        colors = schoolTopBarColors(),
         title = { Text(stringResource(if (isNew) R.string.add_instructor else R.string.edit_instructor)) },
         navigationIcon = {
             IconButton(onClick = onClose) {
                 Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.back))
             }
         },
-        actions = { TextButton(onClick = onSave, enabled = canSave) { Text(stringResource(R.string.save)) } },
+        actions = { SaveAction(canSave, onSave) },
     )
 }
 

@@ -114,13 +114,21 @@ abstract class SchoolPackTask : DefaultTask() {
         if (missing.isNotEmpty()) throw GradleException("Missing from ${pack.resolve("images")}: $missing")
 
         files.sync {
-            from(pack) { include("school.json", "videos/**", "images/**") }
+            from(pack) { include("school.json", "videos/**", "images/**", "font.ttf", "font-bold.ttf") }
             into(assetsDir)
         }
+        // The optional logos fall back to the main one.
+        val logos = mapOf(
+            "school_logo.png" to logo,
+            "school_logo_mono.png" to pack.resolve("logo-mono.png").takeIf { it.isFile }.let { it ?: logo },
+            "school_logo_header.png" to pack.resolve("logo-header.png").takeIf { it.isFile }.let { it ?: logo },
+        )
         files.sync {
-            from(logo) {
-                into("drawable-nodpi")
-                rename { "school_logo.png" }
+            logos.forEach { (resource, file) ->
+                from(file) {
+                    into("drawable-nodpi")
+                    rename { resource }
+                }
             }
             into(resDir)
         }

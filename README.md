@@ -55,6 +55,28 @@ All optional apart from what you want to change. Each is `#RRGGBB`.
 | `darkColors` | The same three for dark mode. A missing accent is a paler version of the light one; a missing background is the standard dark one |
 | `appearance` | `system` (the default) follows the phone. `light` or `dark` keeps the app that way |
 
+### Top bar, logo and font
+
+```json
+"barColor": "#0A4FB3",
+"logoBackground": "#FFFFFF",
+"logoShape": "rounded"
+```
+
+| Setting | Meaning |
+|---|---|
+| `barColor` | A solid top bar, with black or white text to suit. It's used in dark mode too, unless `darkColors` has its own `barColor` |
+| `logoBackground` | The color behind the logo in the top bar. Defaults to white |
+| `logoShape` | `circle` (default), `rounded`, `square`, or `none` for no backing |
+
+These files in your `school` folder are also optional:
+
+| File | Use |
+|---|---|
+| `logo-header.png` | A different logo for the top bar. It can be wide, unless `logoShape` is `circle` |
+| `logo-mono.png` | For Android's themed icons, which use only the shape: draw it in one color on a transparent background, square like `logo.png` |
+| `font.ttf`, `font-bold.ttf` | Your own font for the whole app. Check that its license lets you put it in an app |
+
 A very pale `primaryColor` is hard to read as text on a light background.
 
 A technique's tags must use category names and values exactly as listed:

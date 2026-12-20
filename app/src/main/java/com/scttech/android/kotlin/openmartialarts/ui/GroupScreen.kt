@@ -48,6 +48,7 @@ fun GroupScreen(
 @Composable
 fun BackTopBar(title: String, onBack: () -> Unit) {
     TopAppBar(
+        colors = schoolTopBarColors(),
         title = { Text(title) },
         navigationIcon = {
             IconButton(onClick = onBack) {

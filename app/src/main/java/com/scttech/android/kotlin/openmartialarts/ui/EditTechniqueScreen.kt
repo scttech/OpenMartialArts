@@ -16,6 +16,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -118,13 +119,14 @@ fun EditTechniqueScreen(
 @Composable
 private fun EditTopBar(canSave: Boolean, onClose: () -> Unit, onSave: () -> Unit) {
     TopAppBar(
+        colors = schoolTopBarColors(),
         title = { Text(stringResource(R.string.edit_technique)) },
         navigationIcon = {
             IconButton(onClick = onClose) {
                 Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.back))
             }
         },
-        actions = { TextButton(onClick = onSave, enabled = canSave) { Text(stringResource(R.string.save)) } },
+        actions = { SaveAction(canSave, onSave) },
     )
 }
 
@@ -184,4 +186,21 @@ private fun DiscardDialog(onDiscard: () -> Unit, onKeep: () -> Unit) {
         confirmButton = { TextButton(onClick = onDiscard) { Text(stringResource(R.string.discard)) } },
         dismissButton = { TextButton(onClick = onKeep) { Text(stringResource(R.string.keep_editing)) } },
     )
+}
+
+private const val DISABLED_ALPHA = 0.38f
+
+@Composable
+fun SaveAction(enabled: Boolean, onClick: () -> Unit) {
+    val color = barAccentColor()
+    TextButton(
+        onClick = onClick,
+        enabled = enabled,
+        colors = ButtonDefaults.textButtonColors(
+            contentColor = color,
+            disabledContentColor = color.copy(alpha = DISABLED_ALPHA),
+        ),
+    ) {
+        Text(stringResource(R.string.save))
+    }
 }

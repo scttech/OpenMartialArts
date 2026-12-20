@@ -193,6 +193,7 @@ private fun TechniqueDetails(
     Scaffold(
         topBar = {
             TopAppBar(
+                colors = schoolTopBarColors(),
                 title = { Text(technique.title) },
                 navigationIcon = {
                     IconButton(onClick = actions.onBack) {
@@ -235,7 +236,7 @@ private fun FavoriteButton(isFavorite: Boolean, onToggle: () -> Unit) {
             Icon(
                 painterResource(R.drawable.ic_star),
                 stringResource(R.string.remove_favorite),
-                tint = MaterialTheme.colorScheme.primary,
+                tint = barAccentColor(),
             )
         } else {
             Icon(painterResource(R.drawable.ic_star_outline), stringResource(R.string.add_favorite))

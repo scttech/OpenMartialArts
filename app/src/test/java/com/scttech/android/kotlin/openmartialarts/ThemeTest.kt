@@ -5,11 +5,13 @@ import com.scttech.android.kotlin.openmartialarts.data.ParseResult
 import com.scttech.android.kotlin.openmartialarts.data.parseSchool
 import com.scttech.android.kotlin.openmartialarts.model.DarkColors
 import com.scttech.android.kotlin.openmartialarts.model.School
+import com.scttech.android.kotlin.openmartialarts.ui.barColorFor
 import com.scttech.android.kotlin.openmartialarts.ui.isDark
 import com.scttech.android.kotlin.openmartialarts.ui.schoolColors
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -37,6 +39,22 @@ class ThemeTest {
         assertTrue(school.isDark(systemDark = true))
         assertFalse(school.copy(appearance = "light").isDark(systemDark = true))
         assertTrue(school.copy(appearance = "dark").isDark(systemDark = false))
+    }
+
+    @Test
+    fun barColorCarriesIntoDarkModeUnlessReplaced() {
+        val branded = school.copy(barColor = "#FF0000")
+        assertEquals(Color.Red, branded.barColorFor(dark = true))
+        val own = branded.copy(darkColors = DarkColors(barColor = "#0000FF"))
+        assertEquals(Color.Blue, own.barColorFor(dark = true))
+        assertEquals(Color.Red, own.barColorFor(dark = false))
+        assertNull(school.barColorFor(dark = false))
+    }
+
+    @Test
+    fun anUnknownLogoShapeIsReported() {
+        val result = parseSchool("""{"schoolName": "A", "logoShape": "star"}""") as ParseResult.Invalid
+        assertEquals(listOf(R.string.problem_logo_shape), result.problems.map { it.messageId })
     }
 
     @Test

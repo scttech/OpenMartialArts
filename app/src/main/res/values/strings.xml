@@ -107,6 +107,7 @@
     <string name="problems_title">Please fix school.json</string>
     <string name="problem_unreadable">The file could not be read: %1$s</string>
     <string name="problem_appearance">\"appearance\" is \"%1$s\". Use system, light or dark.</string>
+    <string name="problem_logo_shape">\"logoShape\" is \"%1$s\". Use circle, rounded, square or none.</string>
     <string name="problem_color">\"%1$s\" is not a color. Use the form #1A2B3C.</string>
     <string name="problem_duplicate_video">The video \"%1$s\" is listed more than once, as a technique or an angle.</string>
     <string name="problem_duplicate_category">Two categories are named \"%1$s\".</string>

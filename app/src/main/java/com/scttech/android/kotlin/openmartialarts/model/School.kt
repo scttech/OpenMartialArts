@@ -16,6 +16,12 @@ data class School(
     /** For selected chips and tabs. Without one they're tinted with the primary color. */
     val secondaryColor: String? = null,
     val backgroundColor: String? = null,
+    /** A solid color for the top bar. Without one it matches the page. */
+    val barColor: String? = null,
+    /** Behind the logo in the top bar. */
+    val logoBackground: String = "#FFFFFF",
+    /** One of [LogoShape]. */
+    val logoShape: String = LogoShape.CIRCLE,
     /** What to use in dark mode in place of the colors above. */
     val darkColors: DarkColors = DarkColors(),
     /** "system" follows the phone; "light" or "dark" holds the app to one. */
@@ -51,6 +57,7 @@ data class DarkColors(
     val primaryColor: String? = null,
     val secondaryColor: String? = null,
     val backgroundColor: String? = null,
+    val barColor: String? = null,
 )
 
 /** The values [School.appearance] can take. */
@@ -59,6 +66,15 @@ object Appearance {
     const val LIGHT = "light"
     const val DARK = "dark"
     val ALL = listOf(SYSTEM, LIGHT, DARK)
+}
+
+/** The values [School.logoShape] can take; [NONE] draws no backing at all. */
+object LogoShape {
+    const val CIRCLE = "circle"
+    const val ROUNDED = "rounded"
+    const val SQUARE = "square"
+    const val NONE = "none"
+    val ALL = listOf(CIRCLE, ROUNDED, SQUARE, NONE)
 }
 
 /** A named list of techniques the school has put together. */

@@ -3,16 +3,28 @@ package com.scttech.android.kotlin.openmartialarts.ui
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TopAppBarColors
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.core.view.WindowCompat
 import com.scttech.android.kotlin.openmartialarts.model.Appearance
 import com.scttech.android.kotlin.openmartialarts.model.School
@@ -70,8 +82,9 @@ private fun ColorScheme.withAccents(primary: Color, secondary: Color?): ColorSch
     return copy(
         primary = primary,
         onPrimary = contentColorFor(primary),
-        secondary = secondary ?: this.secondary,
-        onSecondary = secondary?.let(::contentColorFor) ?: onSecondary,
+        // Selected tab labels use this, so it follows the primary color rather than staying Material's.
+        secondary = secondary ?: primary,
+        onSecondary = contentColorFor(secondary ?: primary),
         secondaryContainer = container,
         onSecondaryContainer = contentColorFor(container),
     )
@@ -96,28 +109,92 @@ private fun ColorScheme.withBackground(color: Color): ColorScheme {
     )
 }
 
+/** The school's top bar color, or null when the bar matches the page. */
+private val LocalBarColor = staticCompositionLocalOf<Color?> { null }
+
+/** The brand header stays the same in dark mode unless the school says otherwise. */
+fun School.barColorFor(dark: Boolean): Color? =
+    (darkColors.barColor.takeIf { dark } ?: barColor)?.let(::parseColor)
+
+/** For anything on the top bar that would otherwise be in the primary color, which may be the bar's own. */
+@Composable
+fun barAccentColor(): Color = LocalBarColor.current?.let(::contentColorFor) ?: MaterialTheme.colorScheme.primary
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun schoolTopBarColors(): TopAppBarColors {
+    val bar = LocalBarColor.current ?: return TopAppBarDefaults.topAppBarColors()
+    val content = contentColorFor(bar)
+    return TopAppBarDefaults.topAppBarColors(
+        containerColor = bar,
+        scrolledContainerColor = bar,
+        navigationIconContentColor = content,
+        titleContentColor = content,
+        actionIconContentColor = content,
+    )
+}
+
+/** The school's own font from the pack, with its bold if there is one; else the standard type. */
+@Composable
+private fun schoolTypography(): Typography {
+    val assets = LocalContext.current.assets
+    return remember(assets) {
+        val files = assets.list("").orEmpty()
+        val fonts = listOf("font.ttf" to FontWeight.Normal, "font-bold.ttf" to FontWeight.Bold)
+            .filter { (file, _) -> file in files }
+            .map { (file, weight) -> Font(file, assets, weight) }
+        if (fonts.isEmpty()) Typography() else Typography().inFont(FontFamily(fonts))
+    }
+}
+
+private fun Typography.inFont(family: FontFamily): Typography {
+    fun TextStyle.inFamily() = copy(fontFamily = family)
+    return copy(
+        displayLarge = displayLarge.inFamily(),
+        displayMedium = displayMedium.inFamily(),
+        displaySmall = displaySmall.inFamily(),
+        headlineLarge = headlineLarge.inFamily(),
+        headlineMedium = headlineMedium.inFamily(),
+        headlineSmall = headlineSmall.inFamily(),
+        titleLarge = titleLarge.inFamily(),
+        titleMedium = titleMedium.inFamily(),
+        titleSmall = titleSmall.inFamily(),
+        bodyLarge = bodyLarge.inFamily(),
+        bodyMedium = bodyMedium.inFamily(),
+        bodySmall = bodySmall.inFamily(),
+        labelLarge = labelLarge.inFamily(),
+        labelMedium = labelMedium.inFamily(),
+        labelSmall = labelSmall.inFamily(),
+    )
+}
+
 /** A Material theme built around the school's colors, or the standard one until they've been read. */
 @Composable
 fun SchoolTheme(school: School?, content: @Composable () -> Unit) {
     val systemDark = isSystemInDarkTheme()
+    val dark = school?.isDark(systemDark) ?: systemDark
+    val bar = school?.barColorFor(dark)
     val scheme = when {
-        school != null -> schoolColors(school, school.isDark(systemDark))
+        school != null -> schoolColors(school, dark)
         systemDark -> darkColorScheme()
         else -> lightColorScheme()
     }
-    SystemBarIcons(onLight = scheme.background.isLight)
-    MaterialTheme(colorScheme = scheme, content = content)
+    // The status bar sits on the top bar, the navigation bar on the page.
+    SystemBarIcons(statusOnLight = (bar ?: scheme.background).isLight, navigationOnLight = scheme.background.isLight)
+    CompositionLocalProvider(LocalBarColor provides bar) {
+        MaterialTheme(colorScheme = scheme, typography = schoolTypography(), content = content)
+    }
 }
 
 /** Keeps the status and navigation bar icons visible when the app's colors differ from the phone's. */
 @Composable
-private fun SystemBarIcons(onLight: Boolean) {
+private fun SystemBarIcons(statusOnLight: Boolean, navigationOnLight: Boolean) {
     val window = LocalActivity.current?.window ?: return
     val view = LocalView.current
     SideEffect {
         WindowCompat.getInsetsController(window, view).run {
-            isAppearanceLightStatusBars = onLight
-            isAppearanceLightNavigationBars = onLight
+            isAppearanceLightStatusBars = statusOnLight
+            isAppearanceLightNavigationBars = navigationOnLight
         }
     }
 }

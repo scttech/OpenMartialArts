@@ -10,8 +10,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -36,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -48,8 +51,13 @@ import com.scttech.android.kotlin.openmartialarts.data.Library
 import com.scttech.android.kotlin.openmartialarts.model.BrowseGroup
 import com.scttech.android.kotlin.openmartialarts.model.ClassPlan
 import com.scttech.android.kotlin.openmartialarts.model.Location
+import com.scttech.android.kotlin.openmartialarts.model.LogoShape
 import com.scttech.android.kotlin.openmartialarts.model.RankTest
+import com.scttech.android.kotlin.openmartialarts.model.School
 import com.scttech.android.kotlin.openmartialarts.model.Technique
+
+private val LOGO_SIZE = 44.dp
+private val MAX_LOGO_WIDTH = 120.dp
 
 private enum class LibraryTab(@param:StringRes val label: Int, @param:DrawableRes val icon: Int) {
     Browse(R.string.tab_browse, R.drawable.ic_browse),
@@ -76,7 +84,7 @@ fun LibraryScreen(state: LibraryUiState.Ready, viewModels: AppViewModels, naviga
     val tabStates = rememberSaveableStateHolder()
     Scaffold(
         topBar = {
-            SchoolTopBar(state.library.school.schoolName) {
+            SchoolTopBar(state.library.school) {
                 IconButton(onClick = navigation.onOpenInstructors) {
                     Icon(painterResource(R.drawable.ic_person), stringResource(R.string.instructors))
                 }
@@ -155,33 +163,44 @@ private fun SearchTab(state: LibraryUiState.Ready, viewModels: AppViewModels, on
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SchoolTopBar(name: String, actions: @Composable () -> Unit) {
+private fun SchoolTopBar(school: School, actions: @Composable () -> Unit) {
     TopAppBar(
+        colors = schoolTopBarColors(),
         title = {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                SchoolLogo()
-                Text(name)
+                SchoolLogo(school.logoShape, parseColor(school.logoBackground))
+                Text(school.schoolName)
             }
         },
         actions = { actions() },
     )
 }
 
-/** Logos are usually drawn for a light page, so they keep a white backing in dark theme too. */
+/**
+ * Logos are usually drawn for a light page, so they keep a white backing unless the school chooses
+ * otherwise. Only the circle holds the logo to a square; the rest let a wide one be wide.
+ */
 @Composable
-private fun SchoolLogo() {
-    Image(
-        painterResource(R.drawable.school_logo),
-        contentDescription = null,
-        modifier = Modifier
-            .size(44.dp)
-            .background(Color.White, CircleShape)
-            .padding(2.dp),
-    )
+private fun SchoolLogo(shape: String, background: Color) {
+    val logo = painterResource(R.drawable.school_logo_header)
+    val size = logo.intrinsicSize
+    val frame = when (shape) {
+        LogoShape.CIRCLE -> Modifier
+            .size(LOGO_SIZE)
+            .background(background, CircleShape)
+
+        LogoShape.ROUNDED -> Modifier.wideLogo(size).background(background, MaterialTheme.shapes.small)
+        LogoShape.SQUARE -> Modifier.wideLogo(size).background(background)
+        else -> Modifier.wideLogo(size)
+    }
+    Image(logo, contentDescription = null, modifier = frame.padding(2.dp))
 }
+
+private fun Modifier.wideLogo(size: Size): Modifier =
+    height(LOGO_SIZE).width(minOf(LOGO_SIZE * (size.width / size.height), MAX_LOGO_WIDTH))
 
 @Composable
 private fun SearchField(query: String, onChange: (String) -> Unit) {

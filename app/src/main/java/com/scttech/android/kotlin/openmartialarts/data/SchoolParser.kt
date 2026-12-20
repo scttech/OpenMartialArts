@@ -3,6 +3,7 @@ package com.scttech.android.kotlin.openmartialarts.data
 import com.scttech.android.kotlin.openmartialarts.R
 import com.scttech.android.kotlin.openmartialarts.model.Appearance
 import com.scttech.android.kotlin.openmartialarts.model.Category
+import com.scttech.android.kotlin.openmartialarts.model.LogoShape
 import com.scttech.android.kotlin.openmartialarts.model.School
 import com.scttech.android.kotlin.openmartialarts.model.Technique
 import java.time.LocalDate
@@ -25,7 +26,7 @@ fun parseSchool(json: String): ParseResult {
             listOf(SchoolProblem(R.string.problem_unreadable, listOf(e.message.orEmpty()))),
         )
     }
-    val problems = colorProblems(school) + appearanceProblems(school) + duplicateProblems(school) + dateProblems(school) +
+    val problems = colorProblems(school) + appearanceProblems(school) + logoProblems(school) + duplicateProblems(school) + dateProblems(school) +
         browseProblems(school) + sectionProblems(school) + scheduleProblems(school) +
         school.techniques.flatMap { tagProblems(it, school.categories) }
     return if (problems.isEmpty()) ParseResult.Valid(school) else ParseResult.Invalid(problems)
@@ -35,14 +36,21 @@ private fun appearanceProblems(school: School): List<SchoolProblem> =
     listOf(school.appearance).filterNot { it in Appearance.ALL }
         .map { SchoolProblem(R.string.problem_appearance, listOf(it)) }
 
+private fun logoProblems(school: School): List<SchoolProblem> =
+    listOf(school.logoShape).filterNot { it in LogoShape.ALL }
+        .map { SchoolProblem(R.string.problem_logo_shape, listOf(it)) }
+
 private fun themeColors(school: School): List<String> = with(school.darkColors) {
     listOfNotNull(
         school.primaryColor,
         school.secondaryColor,
         school.backgroundColor,
+        school.barColor,
+        school.logoBackground,
         primaryColor,
         secondaryColor,
         backgroundColor,
+        barColor,
     )
 }
 
