@@ -39,6 +39,7 @@ data class School(
     /** Where the school teaches, and when. Without any, the app has no Locations tab. */
     val locations: List<Location> = emptyList(),
     val instructors: List<Instructor> = emptyList(),
+    val about: About = About(),
     /** Starred videos. Only exported files have these four; they're read by importing. */
     val favorites: List<String> = emptyList(),
     /** Video file name to its repeat section. */
@@ -48,6 +49,23 @@ data class School(
     /** Video file name to the person's own notes on it. */
     val notes: Map<String, String> = emptyMap(),
 )
+
+/** What the About screen says about the school. */
+@Serializable
+data class About(
+    val description: String = "",
+    /** A web address, such as https://myschool.example. */
+    val website: String = "",
+    val email: String = "",
+    val phone: String = "",
+    val social: List<SocialLink> = emptyList(),
+) {
+    /** The web addresses, which have to be checked as they're opened on tap. */
+    val addresses: List<String> get() = listOf(website).filter { it.isNotEmpty() } + social.map { it.url }
+}
+
+@Serializable
+data class SocialLink(val name: String, val url: String)
 
 /** Whether [technique]'s angles share a timeline: its own setting, else the school's. */
 fun School.anglesSynced(technique: Technique): Boolean = technique.syncedAngles ?: syncedAngles

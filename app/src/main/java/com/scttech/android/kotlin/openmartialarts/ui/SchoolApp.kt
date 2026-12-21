@@ -29,6 +29,9 @@ import kotlinx.serialization.Serializable
 @Serializable
 private data object LibraryRoute
 
+@Serializable
+private data object AboutRoute
+
 /** A Browse card; see [ShownGroup]. */
 @Serializable
 private data class GroupRoute(val value: String?, val kind: GroupKind)
@@ -94,6 +97,7 @@ private fun LibraryNavigation(state: LibraryUiState.Ready, viewModels: AppViewMo
                 onOpenClass = { navController.navigate(ClassRoute(it.name)) },
                 onOpenLocation = { navController.navigate(LocationRoute(it.name)) },
                 onOpenInstructors = dropUnlessResumed { navController.navigate(InstructorsRoute) },
+                onOpenAbout = dropUnlessResumed { navController.navigate(AboutRoute) },
             )
             LibraryScreen(state, viewModels, actions)
         }
@@ -138,6 +142,9 @@ private fun LibraryNavigation(state: LibraryUiState.Ready, viewModels: AppViewMo
                     onBack = dropUnlessResumed { navController.popBackStack() },
                 )
             }
+        }
+        composable<AboutRoute> {
+            AboutScreen(state.library.school, onBack = dropUnlessResumed { navController.popBackStack() })
         }
         instructorScreens(state, viewModels.library, navController)
         composable<TechniqueRoute> { entry ->

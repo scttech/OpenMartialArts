@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.scttech.android.kotlin.openmartialarts.R
 import com.scttech.android.kotlin.openmartialarts.data.CardImage
@@ -57,7 +58,8 @@ import com.scttech.android.kotlin.openmartialarts.model.School
 import com.scttech.android.kotlin.openmartialarts.model.Technique
 
 private val LOGO_SIZE = 44.dp
-private val MAX_LOGO_WIDTH = 120.dp
+private const val MAX_LOGO_ASPECT = 2.7f
+val ABOUT_LOGO_SIZE = 120.dp
 
 private enum class LibraryTab(@param:StringRes val label: Int, @param:DrawableRes val icon: Int) {
     Browse(R.string.tab_browse, R.drawable.ic_browse),
@@ -75,6 +77,7 @@ class LibraryNavigationActions(
     val onOpenClass: (ClassPlan) -> Unit,
     val onOpenLocation: (Location) -> Unit,
     val onOpenInstructors: () -> Unit,
+    val onOpenAbout: () -> Unit,
 )
 
 @Composable
@@ -88,7 +91,7 @@ fun LibraryScreen(state: LibraryUiState.Ready, viewModels: AppViewModels, naviga
                 IconButton(onClick = navigation.onOpenInstructors) {
                     Icon(painterResource(R.drawable.ic_person), stringResource(R.string.instructors))
                 }
-                TransferMenu(viewModels.transfer, state.library)
+                TransferMenu(viewModels.transfer, state.library, navigation.onOpenAbout)
             }
         },
         bottomBar = { TabBar(tabsFor(state.library), tab) { tab = it } },
@@ -171,7 +174,7 @@ private fun SchoolTopBar(school: School, actions: @Composable () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                SchoolLogo(school.logoShape, parseColor(school.logoBackground))
+                SchoolLogo(school)
                 Text(school.schoolName)
             }
         },
@@ -184,23 +187,24 @@ private fun SchoolTopBar(school: School, actions: @Composable () -> Unit) {
  * otherwise. Only the circle holds the logo to a square; the rest let a wide one be wide.
  */
 @Composable
-private fun SchoolLogo(shape: String, background: Color) {
+fun SchoolLogo(school: School, height: Dp = LOGO_SIZE) {
     val logo = painterResource(R.drawable.school_logo_header)
     val size = logo.intrinsicSize
-    val frame = when (shape) {
+    val background = parseColor(school.logoBackground)
+    val frame = when (school.logoShape) {
         LogoShape.CIRCLE -> Modifier
-            .size(LOGO_SIZE)
+            .size(height)
             .background(background, CircleShape)
 
-        LogoShape.ROUNDED -> Modifier.wideLogo(size).background(background, MaterialTheme.shapes.small)
-        LogoShape.SQUARE -> Modifier.wideLogo(size).background(background)
-        else -> Modifier.wideLogo(size)
+        LogoShape.ROUNDED -> Modifier.wideLogo(size, height).background(background, MaterialTheme.shapes.small)
+        LogoShape.SQUARE -> Modifier.wideLogo(size, height).background(background)
+        else -> Modifier.wideLogo(size, height)
     }
     Image(logo, contentDescription = null, modifier = frame.padding(2.dp))
 }
 
-private fun Modifier.wideLogo(size: Size): Modifier =
-    height(LOGO_SIZE).width(minOf(LOGO_SIZE * (size.width / size.height), MAX_LOGO_WIDTH))
+private fun Modifier.wideLogo(size: Size, height: Dp): Modifier =
+    height(height).width(height * minOf(size.width / size.height, MAX_LOGO_ASPECT))
 
 @Composable
 private fun SearchField(query: String, onChange: (String) -> Unit) {

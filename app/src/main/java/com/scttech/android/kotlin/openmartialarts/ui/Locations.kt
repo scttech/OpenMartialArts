@@ -132,19 +132,7 @@ private fun HomeChip(location: String, home: HomeSchool) {
 /** Opens the address in a maps app, or the number in the dialer. */
 @Composable
 private fun ContactLink(text: String, link: (String) -> String) {
-    if (text.isEmpty()) return
-    val handler = LocalUriHandler.current
-    TextButton(
-        onClick = {
-            try {
-                handler.openUri(link(text))
-            } catch (_: IllegalArgumentException) {
-                // No app can open it; the text is still there to read.
-            }
-        },
-    ) {
-        Text(text)
-    }
+    if (text.isNotEmpty()) LinkButton(text, link(text))
 }
 
 @Composable

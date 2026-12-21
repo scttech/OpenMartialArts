@@ -20,6 +20,14 @@
     <string name="angle_name">Angle name (%1$s)</string>
     <string name="add_angle">Add angle</string>
     <string name="remove_angle">Remove angle %1$s</string>
+    <string name="about_title">About</string>
+    <string name="version">Version %1$s</string>
+    <string name="open_source">Open source</string>
+    <string name="open_source_text">This app is built with AndroidX, Jetpack Compose, Media3, Kotlin and kotlinx.serialization, which are available under the Apache License 2.0.</string>
+    <string name="apache_license">Apache License 2.0</string>
+    <string name="project_text">It is made with Open Martial Arts, available under the MIT License.</string>
+    <string name="mit_license">MIT License</string>
+    <string name="problem_address">\"%1$s\" is not a web address. Use one that starts with https://.</string>
     <string name="instructors">Instructors</string>
     <string name="add_instructor">Add instructor</string>
     <string name="edit_instructor">Edit instructor</string>

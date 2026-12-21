@@ -58,6 +58,14 @@ class ThemeTest {
     }
 
     @Test
+    fun onlyWebAddressesCanBeLinkedFromAbout() {
+        val json = """{"schoolName": "A", "about": {"website": "https://a.example",
+            "social": [{"name": "X", "url": "intent:#Intent;end"}, {"name": "Y", "url": "javascript:alert(1)"}]}}"""
+        val result = parseSchool(json) as ParseResult.Invalid
+        assertEquals(List(2) { R.string.problem_address }, result.problems.map { it.messageId })
+    }
+
+    @Test
     fun badThemeSettingsAreReported() {
         val json = """{"schoolName": "A", "appearance": "dim", "darkColors": {"backgroundColor": "black"}}"""
         val result = parseSchool(json) as ParseResult.Invalid

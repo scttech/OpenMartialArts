@@ -32,7 +32,7 @@ private const val JSON_TYPE = "application/json"
 private val importTypes = arrayOf(JSON_TYPE, "application/octet-stream", "text/plain")
 
 @Composable
-fun TransferMenu(transfer: TransferViewModel, library: Library) {
+fun TransferMenu(transfer: TransferViewModel, library: Library, onAbout: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(JSON_TYPE)) { uri ->
         if (uri != null) transfer.export(uri.toString(), library)
@@ -57,6 +57,13 @@ fun TransferMenu(transfer: TransferViewModel, library: Library) {
             onClick = {
                 open = false
                 import.launch(importTypes)
+            },
+        )
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.about_title)) },
+            onClick = {
+                open = false
+                onAbout()
             },
         )
     }

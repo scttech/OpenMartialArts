@@ -26,7 +26,7 @@ fun parseSchool(json: String): ParseResult {
             listOf(SchoolProblem(R.string.problem_unreadable, listOf(e.message.orEmpty()))),
         )
     }
-    val problems = colorProblems(school) + appearanceProblems(school) + logoProblems(school) + duplicateProblems(school) + dateProblems(school) +
+    val problems = colorProblems(school) + appearanceProblems(school) + logoProblems(school) + addressProblems(school) + duplicateProblems(school) + dateProblems(school) +
         browseProblems(school) + sectionProblems(school) + scheduleProblems(school) +
         school.techniques.flatMap { tagProblems(it, school.categories) }
     return if (problems.isEmpty()) ParseResult.Valid(school) else ParseResult.Invalid(problems)
@@ -35,6 +35,11 @@ fun parseSchool(json: String): ParseResult {
 private fun appearanceProblems(school: School): List<SchoolProblem> =
     listOf(school.appearance).filterNot { it in Appearance.ALL }
         .map { SchoolProblem(R.string.problem_appearance, listOf(it)) }
+
+/** Only web addresses are opened, so a school.json can't send people to another kind of link. */
+private fun addressProblems(school: School): List<SchoolProblem> =
+    school.about.addresses.filterNot { it.startsWith("https://") || it.startsWith("http://") }
+        .map { SchoolProblem(R.string.problem_address, listOf(it)) }
 
 private fun logoProblems(school: School): List<SchoolProblem> =
     listOf(school.logoShape).filterNot { it in LogoShape.ALL }

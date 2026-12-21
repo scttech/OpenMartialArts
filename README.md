@@ -32,6 +32,7 @@ Without a `school` folder, the app is built from `school-example`.
 | `tests` | Optional: rank tests, see [Tests](#tests) |
 | `classes` | Optional: class plans, see [Classes](#classes) |
 | `locations` | Optional: addresses and class schedules, see [Locations](#locations) |
+| `about` | Optional: a blurb and contact links, see [About](#about) |
 | `instructors` | Optional: who teaches, see [Instructors](#instructors) |
 | `techniques` | Each has a `title`, a `video` file name, an optional `description` and `tags` |
 
@@ -246,6 +247,27 @@ Both settings are changed in `school.json` only, so rebuild after changing them.
 You can also do this in the app: tap the pencil, then **Add angle**. If the video you add already had its
 own details, favorite or notes, they're hidden until you remove the angle, and its details are left out
 of exports.
+
+## About
+
+The menu at the top has an **About** screen showing your logo, name and version, with what you put in `about`:
+
+```json
+"about": {
+  "description": "A family-run academy in Springfield since 2009.",
+  "website": "https://myschool.example",
+  "email": "info@myschool.example",
+  "phone": "(555) 010-0100",
+  "social": [
+    { "name": "Instagram", "url": "https://instagram.com/myschool" },
+    { "name": "YouTube", "url": "https://youtube.com/@myschool" }
+  ]
+}
+```
+
+All of it is optional. Web addresses must start with `https://` or `http://`. The screen also lists the
+open-source licenses the app is built on, which you shouldn't remove. The version is `versionName` from
+[Publishing](#publishing).
 
 ## Instructors
 
